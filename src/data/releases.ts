@@ -22,6 +22,7 @@ export interface ReleasesData {
   pc: ReleaseItem;
   mobile: ReleaseItem;
   downloader: ReleaseItem;
+  ios?: ReleaseItem;
 }
 
 export const releasesData: ReleasesData = releasesCache as ReleasesData;
@@ -108,6 +109,28 @@ export function getDownloaderRelease() {
           ...exeAsset,
           mirrorUrl: getMirrorUrl(exeAsset.downloadUrl),
           formattedSize: fmtSize(exeAsset.size),
+        }
+      : null,
+  };
+}
+
+export function getIosRelease() {
+  const item: ReleaseItem = releasesData.ios ?? {
+    repo: "raclen/AnhePlayer-iOS",
+    tag: "v0.1.12",
+    version: "0.1.12",
+    totalDownloads: 0,
+    assets: [],
+  };
+  const ipaAsset = item.assets.find((a) => a.name.endsWith(".ipa")) || item.assets[0];
+
+  return {
+    ...item,
+    ipaAsset: ipaAsset
+      ? {
+          ...ipaAsset,
+          mirrorUrl: getMirrorUrl(ipaAsset.downloadUrl),
+          formattedSize: fmtSize(ipaAsset.size),
         }
       : null,
   };

@@ -18,6 +18,11 @@ const REPOS = {
     repo: "anhe-downloader",
     defaultVersion: "1.4.0",
   },
+  ios: {
+    owner: "raclen",
+    repo: "AnhePlayer-iOS",
+    defaultVersion: "0.1.12",
+  },
 };
 
 // GitHub Actions 会自动注入 GITHUB_TOKEN；Cloudflare Pages 也可在环境变量里配置。

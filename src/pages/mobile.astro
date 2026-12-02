@@ -14,12 +14,14 @@ import {
   MOBILE_FEATURES,
   MOBILE_GUIDE_STEPS,
 } from "@/data/mobile";
-import { getMobileRelease } from "@/data/releases";
+import { QQ_GROUP } from "@/data/platforms";
+import { getMobileRelease, getIosRelease } from "@/data/releases";
 import { absoluteUrl } from "@/utils/url";
 import { buildFaqLd } from "@/utils/seo";
 import { MOBILE_FAQ } from "@/data/faq";
 
 const mobile = getMobileRelease();
+const ios = getIosRelease();
 const apkAsset = mobile.apkAsset;
 const legacyAsset = mobile.legacyAsset;
 
@@ -157,6 +159,12 @@ const featureIcons: Record<string, string> = {
                 rel="noopener"
               >
                 下载低版本兼容包 (armeabi-v7a) →
+              </a>
+            </p>
+            <p class="legacy-hint ios-switch-hint">
+              使用 iPhone / iOS？
+              <a href="/ios/">
+                查看 iOS 版（v{ios.version} 已提供 IPA 下载 · 加群 {QQ_GROUP} 内测）→
               </a>
             </p>
 
@@ -465,6 +473,12 @@ const featureIcons: Record<string, string> = {
               <p>Tauri v2 原生引擎打造，极低内存占用与洛雪插件系统</p>
               <span class="mini-link">查看桌面版 →</span>
             </a>
+            <a href="/ios/" class="series-mini-card">
+              <span class="mini-tag">iOS · 内测中</span>
+              <h4>AnhePlayer iOS 端</h4>
+              <p>原生 Swift 开发中敬请期待，已提供 IPA 下载与加群 {QQ_GROUP} 内测</p>
+              <span class="mini-link">前往 iOS 入口 →</span>
+            </a>
             <a href="/downloader/" class="series-mini-card">
               <span class="mini-tag">轻量下载器</span>
               <h4>风宝音乐下载器</h4>
@@ -621,7 +635,12 @@ const featureIcons: Record<string, string> = {
     font-size: 0.88rem;
     color: var(--ink);
     opacity: 0.62;
-    margin-bottom: 26px;
+    margin-bottom: 10px;
+  }
+
+  .ios-switch-hint {
+    margin-bottom: 24px;
+    opacity: 0.78;
   }
 
   .legacy-hint a {
@@ -1039,8 +1058,8 @@ const featureIcons: Record<string, string> = {
   /* 系列矩阵互联 */
   .series-box {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 48px;
+    grid-template-columns: 0.85fr 1.5fr;
+    gap: 36px;
     align-items: center;
   }
 
@@ -1061,8 +1080,8 @@ const featureIcons: Record<string, string> = {
 
   .series-cards {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
   }
 
   .series-mini-card {

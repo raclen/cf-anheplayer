@@ -13,6 +13,7 @@ import {
   DOWNLOADER_FEATURES,
   DOWNLOADER_GUIDE_STEPS,
 } from "@/data/downloader";
+import { QQ_GROUP } from "@/data/platforms";
 import { getDownloaderRelease, getMirrorUrl, fmtSize } from "@/data/releases";
 import { absoluteUrl } from "@/utils/url";
 import { buildFaqLd } from "@/utils/seo";
@@ -409,10 +410,16 @@ const featureIcons: Record<string, string> = {
               <span class="mini-link">查看桌面版 →</span>
             </a>
             <a href="/mobile/" class="series-mini-card">
-              <span class="mini-tag">移动端</span>
-              <h4>AnhePlayer 移动端</h4>
+              <span class="mini-tag">Android 端</span>
+              <h4>AnhePlayer Android</h4>
               <p>Android Material 3 设计、QuickJS 洛雪内核与 10 档专业音效</p>
-              <span class="mini-link">查看移动端 →</span>
+              <span class="mini-link">查看 Android 版 →</span>
+            </a>
+            <a href="/ios/" class="series-mini-card">
+              <span class="mini-tag">iOS · 内测中</span>
+              <h4>AnhePlayer iOS 端</h4>
+              <p>原生 Swift 开发中敬请期待，已提供 IPA 下载与加群 {QQ_GROUP} 内测</p>
+              <span class="mini-link">前往 iOS 入口 →</span>
             </a>
           </div>
         </div>
@@ -1010,8 +1017,8 @@ const featureIcons: Record<string, string> = {
   /* 系列矩阵互联 */
   .series-box {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
-    gap: 48px;
+    grid-template-columns: 0.85fr 1.5fr;
+    gap: 36px;
     align-items: center;
   }
 
@@ -1032,8 +1039,8 @@ const featureIcons: Record<string, string> = {
 
   .series-cards {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
   }
 
   .series-mini-card {

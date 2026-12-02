@@ -82,6 +82,14 @@ export default defineConfig({
             priority: 0.9,
           };
         }
+        if (pathname === "/ios/") {
+          return {
+            ...item,
+            lastmod: parseDate(releases?.ios?.publishedAt) ?? item.lastmod,
+            changefreq: "weekly",
+            priority: 0.9,
+          };
+        }
         // 音源状态页每 4 小时更新一次，取检测结果时间作为 lastmod
         const status = readJson("src/data/sources-status.json");
         return {

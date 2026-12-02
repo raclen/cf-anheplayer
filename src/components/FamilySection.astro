@@ -1,5 +1,8 @@
 ---
-// 安禾播放器系列家族互通导流模块
+import { QQ_GROUP } from "@/data/platforms";
+import { getIosRelease } from "@/data/releases";
+
+const ios = getIosRelease();
 ---
 
 <section class="section family-section" id="family">
@@ -10,12 +13,12 @@
         探索安禾播放器<span class="gradient-text">系列家族</span>
       </h2>
       <p class="section-desc">
-        除了强大的 PC 桌面客户端，安禾播放器系列还提供移动端随身播放器与轻量音乐下载器，全场景覆盖你的音乐生活。
+        除了强大的 PC 桌面客户端，安禾播放器系列还提供 Android 移动端、iOS 内测版与轻量音乐下载器，全场景覆盖你的音乐生活。
       </p>
     </div>
 
     <div class="family-grid">
-      <!-- 移动端卡片 -->
+      <!-- Android 移动端卡片 -->
       <a href="/mobile/" class="family-card color-block-lilac reveal">
         <div class="family-card-head">
           <div class="family-icon">
@@ -26,7 +29,7 @@
           </div>
           <span class="family-badge">Android · 掌上随享</span>
         </div>
-        <h3>安禾播放器 移动端</h3>
+        <h3>安禾播放器 Android 端</h3>
         <p>
           遵循 Google Material 3 动态美学打造，内置 QuickJS 洛雪脚本沙箱，多源秒速切换，集成 10 档专业 AutoEQ 硬件级音效预设。
         </p>
@@ -36,8 +39,28 @@
         </div>
       </a>
 
+      <!-- iOS 移动端卡片 -->
+      <a href="/ios/" class="family-card color-block-cream reveal" style="transition-delay: 60ms">
+        <div class="family-card-head">
+          <div class="family-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z"/>
+            </svg>
+          </div>
+          <span class="family-badge family-badge-beta">iOS 16+ · 开发中 · 内测</span>
+        </div>
+        <h3>安禾播放器 iOS 端</h3>
+        <p>
+          原生 Swift 客户端正在开发中，敬请期待！支持本地音乐、洛雪音源与 WebDAV 同步。现已提供 v{ios.version} <code>.ipa</code> 测试下载，欢迎加 QQ 群 {QQ_GROUP} 参与内测。
+        </p>
+        <div class="family-card-foot">
+          <span class="foot-tech">Swift · IPA 下载 · 加群 {QQ_GROUP}</span>
+          <span class="foot-arrow">抢先内测 →</span>
+        </div>
+      </a>
+
       <!-- 下载器卡片 -->
-      <a href="/downloader/" class="family-card color-block-coral reveal" style="transition-delay: 80ms">
+      <a href="/downloader/" class="family-card color-block-coral reveal" style="transition-delay: 120ms">
         <div class="family-card-head">
           <div class="family-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -57,7 +80,7 @@
       </a>
 
       <!-- 音源监测卡片 -->
-      <a href="/sources/" class="family-card color-block-mint reveal" style="transition-delay: 160ms">
+      <a href="/sources/" class="family-card color-block-mint reveal" style="transition-delay: 180ms">
         <div class="family-card-head">
           <div class="family-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -82,7 +105,7 @@
 <style>
   .family-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 24px;
   }
 
@@ -137,6 +160,20 @@
     border: 1px solid var(--hairline);
   }
 
+  .family-badge-beta {
+    background: var(--ink);
+    color: var(--on-primary);
+    border-color: var(--ink);
+  }
+
+  .family-card code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: rgba(255, 255, 255, 0.7);
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+  }
+
   .family-card h3 {
     font-size: 1.35rem;
     font-weight: 600;
@@ -175,7 +212,7 @@
     color: var(--ink);
   }
 
-  @media (max-width: 960px) {
+  @media (max-width: 760px) {
     .family-grid {
       grid-template-columns: 1fr;
     }

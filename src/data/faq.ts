@@ -1,5 +1,6 @@
 // 各页面 FAQ 文案：页面可见区块、FAQPage 结构化数据与 llms.txt 共用同一份，避免三处不一致。
-import { GITHUB_REPO_URL } from "@/data/platforms";
+import { GITHUB_REPO_URL, QQ_GROUP } from "@/data/platforms";
+import { IOS_REPO_URL } from "@/data/ios";
 import type { FaqItem } from "@/utils/seo";
 
 /** PC 桌面端（首页） */
@@ -14,7 +15,7 @@ export const PC_FAQ: FaqItem[] = [
   },
   {
     q: "AnhePlayer 支持哪些操作系统？",
-    a: "PC 桌面端当前提供 Windows 10 / 11 的 x64 安装包；另有 Android 7.0+ 的移动端版本与 Windows 轻量音乐下载器。",
+    a: "PC 桌面端当前提供 Windows 10 / 11 的 x64 安装包；移动端提供 Android 7.0+ APK 与 Windows 轻量音乐下载器；iOS 客户端正在开发中，已提供未签名 .ipa 测试下载并开放加群内测。",
   },
   {
     q: "下载安装包从哪里获取？",
@@ -51,6 +52,22 @@ export const DOWNLOADER_FAQ: FaqItem[] = [
   {
     q: "支持哪些音乐平台的搜索与下载？",
     a: "支持 QQ 音乐、网易云、酷我、酷狗四大平台单源检索与全网聚合去重，也可粘贴歌单外链批量解析。",
+  },
+];
+
+/** iOS 内测版 */
+export const IOS_FAQ: FaqItem[] = [
+  {
+    q: "AnhePlayer iOS 版目前是什么状态？可以下载吗？",
+    a: `iOS 版（最低要求 iOS 16）目前正在积极开发中，敬请期待正式版。现在已经可以在本页或 ${IOS_REPO_URL} 的 Releases 下载最新的未签名 .ipa 测试包，也欢迎加入 QQ 群 ${QQ_GROUP} 参与内测与反馈。`,
+  },
+  {
+    q: "下载的 .ipa 为什么不能直接在 Safari 安装？",
+    a: "项目暂未上架 App Store，Release 中提供的是未签名 .ipa 包。请使用 Windows / Mac 上的 Sideloadly 或 AltStore Classic，通过 USB 连接 iPhone 并用自己的 Apple 账号在本机完成签名安装。",
+  },
+  {
+    q: "iOS 版支持和桌面端 / Android 端同步歌单吗？",
+    a: "支持。在「设置 → 备份与同步」配置 HTTPS WebDAV 后，可与 PC 桌面端及 Android 端共用 AnhePlayer/AnhePlayerBackup.json，实现歌单、在线歌曲收藏与电台收藏同步。",
   },
 ];
 

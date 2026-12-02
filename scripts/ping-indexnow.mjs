@@ -6,7 +6,7 @@ const SITE = "https://anhe-player.loc.cc";
 const KEY = "c21306f68993193c22e4182bbc1d08a5";
 const KEY_LOCATION = `${SITE}/${KEY}.txt`;
 const ENDPOINT = "https://api.indexnow.org/indexnow";
-const DEFAULT_PATHS = ["/", "/mobile/", "/downloader/", "/sources/"];
+const DEFAULT_PATHS = ["/", "/mobile/", "/ios/", "/downloader/", "/sources/"];
 
 const paths = process.argv.slice(2);
 const urlList = (paths.length ? paths : DEFAULT_PATHS).map(

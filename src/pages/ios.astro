@@ -1,0 +1,1144 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Nav from "@/components/Nav.astro";
+import Footer from "@/components/Footer.astro";
+import Faq from "@/components/Faq.astro";
+import { QQ_GROUP } from "@/data/platforms";
+import {
+  IOS_REPO_URL,
+  IOS_RELEASES_URL,
+  IOS_FALLBACK_URL,
+  IOS_FALLBACK_FILE,
+  IOS_FEATURES,
+  IOS_GUIDE_STEPS,
+} from "@/data/ios";
+import { getIosRelease, getMirrorUrl } from "@/data/releases";
+import { absoluteUrl } from "@/utils/url";
+import { buildFaqLd } from "@/utils/seo";
+import { IOS_FAQ } from "@/data/faq";
+
+const ios = getIosRelease();
+const ipaAsset = ios.ipaAsset;
+const fallbackMirrorUrl = getMirrorUrl(IOS_FALLBACK_URL);
+
+const softwareLd = {
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  name: "AnhePlayer iOS 端",
+  alternateName: ["安禾播放器 iOS", "AnhePlayer-iOS", "安禾播放器 iPhone"],
+  applicationCategory: "MultimediaApplication",
+  applicationSubCategory: "音乐播放器",
+  operatingSystem: "iOS 16.0+",
+  softwareVersion: ios.version,
+  downloadUrl: absoluteUrl(Astro.site, "/ios/#download"),
+  installUrl: absoluteUrl(Astro.site, "/ios/#download"),
+  fileSize: ipaAsset?.formattedSize,
+  datePublished: ios.publishedAt,
+  inLanguage: "zh-CN",
+  isAccessibleForFree: true,
+  license: IOS_REPO_URL,
+  codeRepository: IOS_REPO_URL,
+  description:
+    "AnhePlayer 原生 iPhone 客户端（正在开发中），最低支持 iOS 16，支持洛雪音源导入、本地音乐、在线电台与跨端 WebDAV 同步，已提供未签名 .ipa 测试下载并开放加群内测。",
+  featureList: [
+    "纯原生 Swift 构建，支持 iOS 16+",
+    "洛雪 .js 音源本地与链接导入",
+    "本地曲库、多平台搜索与在线电台",
+    "单曲离线下载与封面歌词缓存",
+    "跨端 WebDAV 歌单与收藏同步",
+  ],
+  offers: { "@type": "Offer", price: "0", priceCurrency: "CNY" },
+  publisher: { "@id": `${absoluteUrl(Astro.site, "/")}#organization` },
+};
+
+const faqItems = IOS_FAQ;
+const faqLd = buildFaqLd(faqItems);
+
+const featureIcons: Record<string, string> = {
+  native:
+    '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  source:
+    '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/><path d="m14.5 4-5 16"/>',
+  discover:
+    '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+  library:
+    '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  sync:
+    '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
+  sideload:
+    '<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+};
+---
+
+<Layout
+  title="AnhePlayer iOS 端 · 原生 iPhone 客户端内测与 IPA 测试下载"
+  description="AnhePlayer iOS 原生客户端（正在开发中，敬请期待）。最低支持 iOS 16，支持洛雪音源、本地曲库、在线电台与 WebDAV 跨端同步，现已提供未签名 .ipa 下载地址，欢迎加入 QQ 群参与内测。"
+  keywords="AnhePlayer iOS, 安禾播放器 iPhone, 洛雪音源 iOS, iOS 音乐播放器, IPA 下载, Sideloadly 侧载, 安禾内测"
+  favicon="/logo.png"
+  ogImage="/og/mobile.png"
+  ogImageAlt="AnhePlayer 安禾播放器 iOS 端"
+  jsonLd={[softwareLd, faqLd]}
+  breadcrumbs={[{ name: "iOS 端", path: "/ios/" }]}
+>
+  <script is:inline>
+    // 进入 iOS 页面时，清除会话中的强制桌面版标记
+    try {
+      sessionStorage.removeItem("anhe-view-desktop");
+      localStorage.removeItem("anhe-view");
+    } catch (_) {}
+  </script>
+  <Nav current="ios" downloadHref="#download" githubUrl={IOS_REPO_URL} />
+
+  <main>
+    <!-- Hero 区域 -->
+    <section class="hero" id="top">
+      <div class="color-block color-block-cream">
+        <div class="container">
+          <div class="hero-content">
+            <div class="status-pill-row">
+              <span class="status-pill">
+                <span class="status-dot" aria-hidden="true"></span>
+                正在开发中 · 敬请期待正式版
+              </span>
+              <span class="eyebrow">iOS 16+ · 原生 Swift · 内测开启</span>
+            </div>
+
+            <h1 class="hero-title">
+              原生 iPhone 听歌体验<br /><span class="gradient-text">正在加速开发中</span>
+            </h1>
+            <p class="hero-desc">
+              独立的原生 Swift 客户端，最低支持 <strong>iOS 16</strong>。支持本地音乐、洛雪音源、在线电台与跨端 WebDAV 歌单同步。目前项目仍在持续打磨与完善中，敬请期待；现已开放未签名 <code>.ipa</code> 测试包下载，欢迎加群参与内测体验与问题反馈！
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                id="ios-hero-download-btn"
+                href={ipaAsset?.mirrorUrl || fallbackMirrorUrl}
+                target="_blank"
+                rel="noopener"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>
+                </svg>
+                <span>国内高速下载 IPA (v{ios.version})</span>
+              </a>
+              <a
+                class="btn btn-secondary"
+                id="ios-hero-official-btn"
+                href={ipaAsset?.downloadUrl || IOS_FALLBACK_URL}
+                target="_blank"
+                rel="noopener"
+                title="GitHub 官方原链下载"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v11m0 0 4-4m-4 4-4-4"/>
+                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span>GitHub 官方直链</span>
+              </a>
+              <a class="btn btn-secondary" href={IOS_REPO_URL} target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/>
+                </svg>
+                iOS 仓库
+              </a>
+            </div>
+
+            <div class="hero-meta">
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <span id="ios-hero-version">测试版 v{ios.version}</span>
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span>安装包 {ipaAsset?.formattedSize || "约 3.0 MB"}</span>
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <span>内测 QQ 群：{QQ_GROUP}</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 右侧内测卡片与状态概览 -->
+          <div class="hero-visual reveal" id="beta">
+            <div class="beta-card">
+              <div class="beta-card-top">
+                <div class="beta-app-id">
+                  <img src="/logo.png" alt="AnhePlayer iOS Logo" width="52" height="52" />
+                  <div>
+                    <h3>AnhePlayer iOS</h3>
+                    <span>原生 Swift 客户端 · 最低 iOS 16</span>
+                  </div>
+                </div>
+                <span class="beta-tag">开发中 · 内测</span>
+              </div>
+
+              <div class="beta-notice">
+                <h4>欢迎加群参与内测</h4>
+                <p>
+                  当前处于持续开发与高频迭代期，正式版敬请期待！欢迎加入官方交流群抢先体验测试版、获取侧载指导并反馈使用问题。
+                </p>
+              </div>
+
+              <div class="beta-qq-box">
+                <div class="beta-qq-info">
+                  <span class="beta-qq-label">官方内测 QQ 群</span>
+                  <strong class="beta-qq-number">{QQ_GROUP}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm beta-copy-btn"
+                  data-copy-qq={QQ_GROUP}
+                >
+                  <span class="copy-label-default">复制群号加群</span>
+                  <span class="copy-label-done" hidden>已复制 {QQ_GROUP} ✓</span>
+                </button>
+              </div>
+
+              <ul class="beta-checklist">
+                <li>✓ 已有可用测试版 <code>.ipa</code> 下载地址</li>
+                <li>✓ 支持 Sideloadly / AltStore 侧载安装</li>
+                <li>✓ 持续完善功能与稳定性，敬请期待正式版</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下载区域 -->
+    <section class="section download-section" id="download">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">测试包下载</span>
+          <h2 class="section-title">
+            获取 iOS <span class="gradient-text">内测预览包 (.ipa)</span>
+          </h2>
+          <p class="section-desc">
+            项目正在持续开发中，正式版敬请期待。当前 Release 提供未签名 <code>.ipa</code>，需通过电脑侧载签名安装；如遇安装或使用问题，欢迎加 QQ 群 <strong>{QQ_GROUP}</strong> 内测反馈。
+          </p>
+        </div>
+
+        <div class="download-card reveal">
+          <div class="download-card-header">
+            <div class="os-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43Zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45Z"/>
+              </svg>
+            </div>
+            <div class="os-text-info">
+              <h3>iPhone / iOS 测试安装包 (.ipa)</h3>
+              <span>最低支持 iOS 16 · 未签名测试包 · 正在开发中（敬请期待正式版）</span>
+            </div>
+          </div>
+
+          <div class="download-assets-list">
+            <div class="asset-card-row">
+              <div class="asset-info">
+                <div class="asset-label-row">
+                  <span class="asset-label">
+                    AnhePlayer iOS Unsigned IPA
+                    <span class="asset-badge">内测版 · 需侧载签名</span>
+                  </span>
+                  <span class="asset-size" id="ios-asset-size">{ipaAsset?.formattedSize || "约 3.0 MB"}</span>
+                </div>
+                <span class="asset-note">
+                  请勿解压 IPA 或直接在 Safari 安装；下载后使用 Sideloadly / AltStore Classic 签名安装到 iPhone
+                </span>
+                <span class="asset-filename" id="ios-asset-filename">{ipaAsset?.name || IOS_FALLBACK_FILE}</span>
+              </div>
+              <div class="asset-actions">
+                <a
+                  class="btn btn-primary btn-sm btn-mirror"
+                  id="ios-card-mirror-btn"
+                  href={ipaAsset?.mirrorUrl || fallbackMirrorUrl}
+                  target="_blank"
+                  rel="noopener"
+                  title="通过国内高速镜像加速下载"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>
+                  </svg>
+                  <span>国内高速下载</span>
+                </a>
+                <a
+                  class="btn btn-secondary btn-sm btn-official"
+                  id="ios-card-official-btn"
+                  href={ipaAsset?.downloadUrl || IOS_FALLBACK_URL}
+                  target="_blank"
+                  rel="noopener"
+                  title="GitHub 官方原链下载"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v11m0 0 4-4m-4 4-4-4"/>
+                    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                  </svg>
+                  <span>官方直链</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="beta-inline-banner">
+            <div class="beta-inline-text">
+              <strong>加入内测群反馈体验：</strong>
+              iOS 版仍在持续开发中，欢迎加入 QQ 群 <code class="qq-inline">{QQ_GROUP}</code> 获取最新测试进度、安装教程与问题排查。
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm beta-copy-btn"
+              data-copy-qq={QQ_GROUP}
+            >
+              <span class="copy-label-default">复制群号 {QQ_GROUP}</span>
+              <span class="copy-label-done" hidden>已复制 ✓</span>
+            </button>
+          </div>
+
+          <div class="download-footer">
+            <a class="footer-link" href={IOS_RELEASES_URL} target="_blank" rel="noopener">
+              在 GitHub Releases 查看所有更新日志与源码仓库 →
+            </a>
+            <p class="api-status" id="ios-api-status">
+              已同步最新测试版 v{ios.version}（累计 {ios.totalDownloads.toLocaleString()} 次下载）
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心特性 -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">开发进度与特性</span>
+          <h2 class="section-title">
+            专为 iPhone 打造的<br /><span class="gradient-text">原生纯净播放器</span>
+          </h2>
+          <p class="section-desc">
+            不依赖第三方 Swift 臃肿框架，从播放内核、音源兼容到跨端备份全部原生实现；更多功能正在持续开发中，敬请期待。
+          </p>
+        </div>
+
+        <div class="features-grid">
+          {IOS_FEATURES.map((f, i) => (
+            <article class="feature-card reveal" style={`transition-delay: ${i * 40}ms`}>
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={featureIcons[f.icon]} />
+              </div>
+              <h3>{f.title}</h3>
+              <p>{f.desc}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 安装指引 -->
+    <section class="section guide-section" id="guide">
+      <div class="container">
+        <div class="section-head center reveal">
+          <span class="eyebrow">侧载内测指引</span>
+          <h2 class="section-title">
+            三步安装<br /><span class="gradient-text">AnhePlayer iOS 测试版</span>
+          </h2>
+          <p class="section-desc">
+            项目未上架 App Store，需通过桌面侧载工具在本机签名安装；若在签名或运行过程中遇到问题，请加群 {QQ_GROUP} 交流。
+          </p>
+        </div>
+
+        <div class="guide-grid">
+          {IOS_GUIDE_STEPS.map((s, idx) => (
+            <div class="guide-card reveal" style={`transition-delay: ${idx * 60}ms`}>
+              <div class="guide-step-badge">{s.step}</div>
+              <h3>{s.title}</h3>
+              <p>{s.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <Faq items={faqItems} title="iOS 内测常见问题" />
+
+    <!-- 系列矩阵呼应 -->
+    <section class="section series-section">
+      <div class="container">
+        <div class="series-box color-block color-block-mint reveal">
+          <div class="series-content">
+            <span class="eyebrow">全端生态互联</span>
+            <h2>探索安禾播放器<br />其他平台版本</h2>
+            <p>
+              同一份 WebDAV 备份即可在 iPhone、Android 手机与 Windows 桌面端之间同步歌单和收藏，随时随地接力听歌。
+            </p>
+          </div>
+          <div class="series-cards">
+            <a href="/?desktop=1" class="series-mini-card">
+              <span class="mini-tag">PC 桌面端</span>
+              <h4>AnhePlayer 桌面版</h4>
+              <p>Tauri v2 原生引擎打造，支持洛雪插件与主题市场</p>
+              <span class="mini-link">查看桌面版 →</span>
+            </a>
+            <a href="/mobile/" class="series-mini-card">
+              <span class="mini-tag">Android 移动端</span>
+              <h4>AnhePlayer Android</h4>
+              <p>Material 3 设计、QuickJS 音源与 10 档 AutoEQ 音效</p>
+              <span class="mini-link">查看 Android 版 →</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer pcHref="/?desktop=1" />
+
+  <script>
+    import { IOS_LATEST_API } from "@/data/ios";
+    import { getMirrorUrl, fmtSize } from "@/data/releases";
+
+    // 复制内测 QQ 群号
+    document.querySelectorAll<HTMLButtonElement>("[data-copy-qq]").forEach((btn) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      btn.addEventListener("click", async () => {
+        const group = btn.dataset.copyQq ?? "";
+        if (!group) return;
+        try {
+          await navigator.clipboard.writeText(group);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = group;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+        }
+        const def = btn.querySelector<HTMLElement>(".copy-label-default");
+        const done = btn.querySelector<HTMLElement>(".copy-label-done");
+        if (def) def.hidden = true;
+        if (done) done.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (def) def.hidden = false;
+          if (done) done.hidden = true;
+        }, 2000);
+      });
+    });
+
+    // 静默从 GitHub Releases 同步最新 IPA 资产
+    async function checkIosReleaseQuietly() {
+      const statusEl = document.getElementById("ios-api-status");
+      const versionEl = document.getElementById("ios-hero-version");
+      const heroMirrorBtn = document.getElementById("ios-hero-download-btn") as HTMLAnchorElement | null;
+      const heroOfficialBtn = document.getElementById("ios-hero-official-btn") as HTMLAnchorElement | null;
+      const cardMirrorBtn = document.getElementById("ios-card-mirror-btn") as HTMLAnchorElement | null;
+      const cardOfficialBtn = document.getElementById("ios-card-official-btn") as HTMLAnchorElement | null;
+      const sizeEl = document.getElementById("ios-asset-size");
+      const filenameEl = document.getElementById("ios-asset-filename");
+
+      try {
+        const res = await fetch(IOS_LATEST_API, { signal: AbortSignal.timeout(6000) });
+        if (!res.ok) return;
+        const data = await res.json();
+        const tag = (data.tag_name || "").trim();
+        if (!tag) return;
+
+        const ipaAsset = Array.isArray(data.assets)
+          ? data.assets.find((a: any) => typeof a.name === "string" && a.name.endsWith(".ipa")) || data.assets[0]
+          : null;
+        if (!ipaAsset) return;
+
+        const downloadUrl = ipaAsset.browser_download_url;
+        const mirrorUrl = getMirrorUrl(downloadUrl);
+        const sizeFormatted = fmtSize(ipaAsset.size);
+
+        if (versionEl) versionEl.textContent = `测试版 ${tag}`;
+        if (sizeEl) sizeEl.textContent = sizeFormatted;
+        if (filenameEl) filenameEl.textContent = ipaAsset.name;
+
+        if (heroMirrorBtn) {
+          heroMirrorBtn.href = mirrorUrl;
+          const span = heroMirrorBtn.querySelector("span");
+          if (span) span.textContent = `国内高速下载 IPA (${tag})`;
+        }
+        if (heroOfficialBtn) heroOfficialBtn.href = downloadUrl;
+        if (cardMirrorBtn) cardMirrorBtn.href = mirrorUrl;
+        if (cardOfficialBtn) cardOfficialBtn.href = downloadUrl;
+
+        if (statusEl) {
+          statusEl.textContent = `已连接 GitHub 同步最新测试版 ${tag}（${ipaAsset.name}）`;
+        }
+      } catch {
+        // 静默保留静态预渲染内容
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", checkIosReleaseQuietly);
+    } else {
+      checkIosReleaseQuietly();
+    }
+  </script>
+</Layout>
+
+<style>
+  .hero {
+    min-height: max(580px, 75vh);
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+
+  .hero :global(.color-block) {
+    width: 100%;
+    border-radius: 0;
+  }
+
+  .hero .container {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+    gap: 52px;
+  }
+
+  .status-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .status-pill-row .eyebrow {
+    margin-bottom: 0;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--block-lime);
+    box-shadow: 0 0 0 3px rgba(220, 238, 177, 0.28);
+  }
+
+  .hero-title {
+    font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 22px;
+    color: var(--ink);
+  }
+
+  .hero-desc {
+    font-size: 1.06rem;
+    line-height: 1.68;
+    color: var(--ink);
+    opacity: 0.76;
+    margin-bottom: 30px;
+    font-weight: 350;
+  }
+
+  .hero-desc code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 26px;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 0.88rem;
+    color: var(--ink);
+    opacity: 0.68;
+  }
+
+  .meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meta-item svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 右侧内测卡片 */
+  .beta-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 30px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .beta-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .beta-app-id {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .beta-app-id img {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .beta-app-id h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .beta-app-id span {
+    font-size: 0.84rem;
+    color: var(--ink);
+    opacity: 0.6;
+  }
+
+  .beta-tag {
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--block-coral);
+    color: var(--ink);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .beta-notice {
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+    border: 1px solid var(--hairline-soft);
+  }
+
+  .beta-notice h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+
+  .beta-notice p {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--ink);
+    opacity: 0.72;
+  }
+
+  .beta-qq-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: var(--radius-md);
+    background: var(--block-lilac);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .beta-qq-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .beta-qq-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink);
+    opacity: 0.72;
+  }
+
+  .beta-qq-number {
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  .beta-checklist {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.88rem;
+    color: var(--ink);
+    opacity: 0.78;
+  }
+
+  .beta-checklist code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--surface-soft);
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+  }
+
+  /* 下载卡片 */
+  .download-section {
+    background: var(--surface-soft);
+  }
+
+  .download-card {
+    max-width: 780px;
+    margin-inline: auto;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .download-card-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--hairline-soft);
+  }
+
+  .os-icon-wrap {
+    width: 54px;
+    height: 54px;
+    border-radius: var(--radius-md);
+    background: var(--ink);
+    color: var(--canvas);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .os-icon-wrap svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .os-text-info h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .os-text-info span {
+    font-size: 0.9rem;
+    color: var(--ink);
+    opacity: 0.6;
+  }
+
+  .asset-card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 24px;
+    background: var(--surface-soft);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--hairline);
+    transition: all 0.2s ease;
+  }
+
+  .asset-card-row:hover {
+    background: var(--canvas);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .asset-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .asset-label-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .asset-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .asset-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--block-coral);
+    color: var(--ink);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+  }
+
+  .asset-note {
+    font-size: 0.88rem;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+
+  .asset-filename {
+    font-size: 0.8rem;
+    font-family: var(--font-mono);
+    color: var(--ink);
+    opacity: 0.5;
+    word-break: break-all;
+  }
+
+  .asset-size {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+
+  .asset-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .asset-actions .btn {
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    border-radius: var(--radius-sm);
+    min-width: 120px;
+  }
+
+  .beta-inline-banner {
+    margin-top: 16px;
+    padding: 16px 20px;
+    border-radius: var(--radius-md);
+    background: var(--block-cream);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .beta-inline-text {
+    font-size: 0.9rem;
+    color: var(--ink);
+    line-height: 1.55;
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .qq-inline {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.75);
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+  }
+
+  .download-footer {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-link {
+    font-size: 0.9rem;
+    color: var(--ink);
+    font-weight: 500;
+    opacity: 0.75;
+    transition: opacity 0.2s ease;
+  }
+
+  .footer-link:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .api-status {
+    font-size: 0.84rem;
+    color: var(--ink);
+    opacity: 0.55;
+    font-family: var(--font-mono);
+  }
+
+  /* 特性卡片 */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .feature-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--radius-lg);
+    padding: 36px 30px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--hairline);
+  }
+
+  .feature-icon {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-md);
+    background: var(--block-cream);
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+
+  .feature-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .feature-card h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  .feature-card p {
+    color: var(--ink);
+    opacity: 0.68;
+    font-size: 0.94rem;
+    line-height: 1.64;
+    font-weight: 320;
+  }
+
+  /* 上手指引 */
+  .guide-section {
+    background: var(--surface-soft);
+  }
+
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .guide-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--radius-lg);
+    padding: 36px 30px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .guide-step-badge {
+    font-family: var(--font-mono);
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--ink);
+    opacity: 0.25;
+    margin-bottom: 14px;
+  }
+
+  .guide-card h3 {
+    font-size: 1.18rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  .guide-card p {
+    font-size: 0.94rem;
+    line-height: 1.65;
+    color: var(--ink);
+    opacity: 0.68;
+    font-weight: 320;
+  }
+
+  /* 系列矩阵互联 */
+  .series-box {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .series-content h2 {
+    font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+
+  .series-content p {
+    color: var(--ink);
+    opacity: 0.72;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .series-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+
+  .series-mini-card {
+    background: var(--canvas);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    border: 1px solid var(--hairline);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    transition: all 0.2s ease;
+  }
+
+  .series-mini-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary);
+  }
+
+  .mini-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.5;
+    margin-bottom: 8px;
+  }
+
+  .series-mini-card h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+
+  .series-mini-card p {
+    font-size: 0.88rem;
+    color: var(--ink);
+    opacity: 0.65;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    flex: 1;
+  }
+
+  .mini-link {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  @media (max-width: 960px) {
+    .hero .container {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .hero-content {
+      text-align: center;
+    }
+    .status-pill-row,
+    .hero-actions,
+    .hero-meta {
+      justify-content: center;
+    }
+    .features-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .guide-grid {
+      grid-template-columns: 1fr;
+    }
+    .series-box {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .features-grid,
+    .series-cards {
+      grid-template-columns: 1fr;
+    }
+    .beta-card {
+      padding: 22px 18px;
+    }
+    .beta-qq-box {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .download-card {
+      padding: 24px 18px;
+    }
+    .asset-card-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+    }
+    .asset-actions {
+      flex-direction: column;
+    }
+    .asset-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,11 +1,13 @@
 // /llms-full.txt —— 把整站可见文案拼成一份纯文本，供 AI 一次读取完整上下文。
 // 数据全部来自构建期：功能、使用指南、问答、音源清单随源码与检测结果自动更新。
 import type { APIRoute } from "astro";
-import { getPcRelease, getMobileRelease, getDownloaderRelease } from "@/data/releases";
+import { getPcRelease, getMobileRelease, getDownloaderRelease, getIosRelease } from "@/data/releases";
 import { FEATURES } from "@/data/features";
 import { MOBILE_FEATURES, MOBILE_GUIDE_STEPS } from "@/data/mobile";
+import { IOS_FEATURES, IOS_GUIDE_STEPS } from "@/data/ios";
 import { DOWNLOADER_FEATURES, DOWNLOADER_GUIDE_STEPS } from "@/data/downloader";
-import { PC_FAQ, MOBILE_FAQ, DOWNLOADER_FAQ, SOURCES_FAQ } from "@/data/faq";
+import { PC_FAQ, MOBILE_FAQ, IOS_FAQ, DOWNLOADER_FAQ, SOURCES_FAQ } from "@/data/faq";
+import { QQ_GROUP } from "@/data/platforms";
 import type { FaqItem } from "@/utils/seo";
 import { siteBaseUrl } from "@/utils/url";
 import statusJson from "@/data/sources-status.json";
@@ -26,6 +28,7 @@ export const GET: APIRoute = ({ site }) => {
   const SITE = siteBaseUrl(site).replace(/\/$/, "");
   const pc = getPcRelease();
   const mobile = getMobileRelease();
+  const ios = getIosRelease();
   const downloader = getDownloaderRelease();
 
   const available = Array.isArray(status?.sources)
@@ -70,7 +73,22 @@ ${guideBlock(MOBILE_GUIDE_STEPS)}
 常见问题：
 ${faqBlock(MOBILE_FAQ)}
 
-## 3. 风宝音乐下载器（Windows）
+## 3. iOS 端（iPhone · 开发内测中）
+
+页面：${SITE}/ios/
+定位：独立的原生 Swift iPhone 客户端，最低支持 iOS 16。正在开发中，敬请期待正式版；现已提供未签名 .ipa 测试包下载，欢迎加 QQ 群 ${QQ_GROUP} 参与内测。
+当前测试版本：v${ios.version}；下载量累计 ${ios.totalDownloads.toLocaleString()} 次。
+
+功能：
+${featureBlock(IOS_FEATURES)}
+
+侧载步骤：
+${guideBlock(IOS_GUIDE_STEPS)}
+
+常见问题：
+${faqBlock(IOS_FAQ)}
+
+## 4. 风宝音乐下载器（Windows）
 
 页面：${SITE}/downloader/
 定位：极致轻巧的桌面音乐下载器。Go + 原生 Edge WebView2，单文件约 9.3MB，免安装。
@@ -85,7 +103,7 @@ ${guideBlock(DOWNLOADER_GUIDE_STEPS)}
 常见问题：
 ${faqBlock(DOWNLOADER_FAQ)}
 
-## 4. 洛雪音源状态监测
+## 5. 洛雪音源状态监测
 
 页面：${SITE}/sources/
 机制：GitHub Actions 每 4 小时加载全部自定义音源，用固定测试歌曲请求各平台播放地址，并校验返回地址能否真实拉流。
@@ -101,7 +119,7 @@ ${available || "暂无检测数据"}
 常见问题：
 ${faqBlock(SOURCES_FAQ)}
 
-## 5. 版权与免责
+## 6. 版权与免责
 
 本项目所有代码均基于开源协议提供，仅供个人学习与音频技术交流。站点不提供任何音频内容，在线播放依赖于用户自行导入的第三方音源脚本，其可用性与合法性由使用者自行判断。
 `;

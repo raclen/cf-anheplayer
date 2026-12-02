@@ -1,10 +1,11 @@
 ---
-import { GITHUB_REPO_URL as PC_GITHUB_URL } from "@/data/platforms";
+import { GITHUB_REPO_URL as PC_GITHUB_URL, QQ_GROUP } from "@/data/platforms";
 import { MOBILE_REPO_URL } from "@/data/mobile";
+import { IOS_REPO_URL } from "@/data/ios";
 import { DOWNLOADER_REPO_URL } from "@/data/downloader";
 
 export interface Props {
-  current?: "pc" | "mobile" | "downloader" | "sources";
+  current?: "pc" | "mobile" | "ios" | "downloader" | "sources";
   downloadHref?: string;
   githubUrl?: string;
 }
@@ -14,18 +15,21 @@ const {
   downloadHref = "#download",
   githubUrl = current === "mobile"
     ? MOBILE_REPO_URL
-    : current === "downloader"
-      ? DOWNLOADER_REPO_URL
-      : PC_GITHUB_URL,
+    : current === "ios"
+      ? IOS_REPO_URL
+      : current === "downloader"
+        ? DOWNLOADER_REPO_URL
+        : PC_GITHUB_URL,
 } = Astro.props;
 
-// 移动端页面回桌面版需要带上 ?desktop=1，否则首页会把手机用户又送回 /mobile；
+// 移动端 / iOS 页面回桌面版需要带上 ?desktop=1，否则首页会把手机用户又送回对应移动页；
 // PC 首页本身保留根路径，有利 canonical 与内部链接一致性
-const pcHomeHref = current === "mobile" ? "/?desktop=1" : "/";
+const pcHomeHref = current === "mobile" || current === "ios" ? "/?desktop=1" : "/";
 
 const productLinks = [
   { href: pcHomeHref, key: "pc", label: "PC 桌面端" },
-  { href: "/mobile/", key: "mobile", label: "移动端" },
+  { href: "/mobile/", key: "mobile", label: "Android 端" },
+  { href: "/ios/", key: "ios", label: "iOS 端" },
   { href: "/downloader/", key: "downloader", label: "音乐下载器" },
   { href: "/sources/", key: "sources", label: "音源状态" },
 ];
@@ -43,6 +47,12 @@ const pageSections: Record<string, { href: string; label: string }[]> = {
     { href: "#download", label: "APK 下载" },
     { href: "#guide", label: "导入音源" },
   ],
+  ios: [
+    { href: "#beta", label: "加群内测" },
+    { href: "#download", label: "IPA 下载" },
+    { href: "#features", label: "核心特性" },
+    { href: "#guide", label: "侧载指引" },
+  ],
   downloader: [
     { href: "#features", label: "下载特性" },
     { href: "#screenshots", label: "软件界面" },
@@ -58,14 +68,21 @@ const pageSections: Record<string, { href: string; label: string }[]> = {
 
 const currentSections = pageSections[current] || [];
 const logoSrc = current === "mobile" ? "/mobile-logo.webp" : current === "downloader" ? "/downloader-logo.png" : "/logo.png";
-const badgeText = current === "mobile" ? "Mobile" : current === "downloader" ? "Downloader" : current === "sources" ? "Status" : "";
-
-const QQ_GROUP = "5128608";
+const badgeText =
+  current === "mobile"
+    ? "Android"
+    : current === "ios"
+      ? "iOS Beta"
+      : current === "downloader"
+        ? "Downloader"
+        : current === "sources"
+          ? "Status"
+          : "";
 ---
 
 <header class="nav" id="nav">
   <div class="container nav-inner">
-    <a class="brand" href={current === "pc" || current === "mobile" ? "#top" : "/"} aria-label="AnhePlayer 首页">
+    <a class="brand" href={current === "pc" || current === "mobile" || current === "ios" ? "#top" : "/"} aria-label="AnhePlayer 首页">
       <img src={logoSrc} alt="AnhePlayer 安禾播放器 Logo" width="34" height="34" />
       <span>AnhePlayer</span>
       {badgeText && <span class="brand-badge">{badgeText}</span>}
@@ -550,7 +567,7 @@ const QQ_GROUP = "5128608";
     padding-top: 6px;
   }
 
-  @media (max-width: 820px) {
+  @media (max-width: 960px) {
     .nav-links {
       display: none;
     }

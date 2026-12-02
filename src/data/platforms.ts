@@ -10,6 +10,7 @@ export const RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 export const RELEASES_LATEST_URL = `${RELEASES_URL}/latest`;
 export const LATEST_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 export const TAURI_URL = "https://v2.tauri.app/";
+export const QQ_GROUP = "5128608";
 
 /** API 不可用（限流/断网）时的兜底版本与直链所基于的版本号。 */
 export const FALLBACK_VERSION = "1.0.30";

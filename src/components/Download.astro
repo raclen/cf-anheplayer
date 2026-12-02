@@ -1,8 +1,9 @@
 ---
-import { PLATFORMS, OS_GROUP, RELEASES_LATEST_URL, type IconKey } from "@/data/platforms";
-import { getPcRelease, getMirrorUrl, fmtSize } from "@/data/releases";
+import { PLATFORMS, OS_GROUP, RELEASES_LATEST_URL, QQ_GROUP, type IconKey } from "@/data/platforms";
+import { getPcRelease, getIosRelease, getMirrorUrl, fmtSize } from "@/data/releases";
 
 const pc = getPcRelease();
+const ios = getIosRelease();
 
 // 平台图标（当前仅 Windows）
 const osIcons: Record<IconKey, string> = {
@@ -102,6 +103,19 @@ const platformData = PLATFORMS.map((p) => {
             </div>
           ))
         }
+      </div>
+    </div>
+
+    <div class="other-platforms-bar reveal">
+      <div class="other-platforms-info">
+        <span class="other-platforms-badge">iOS 端 · 正在开发中</span>
+        <span>
+          iPhone 原生版（v{ios.version}）已提供 <code>.ipa</code> 测试下载，正在开发中敬请期待，欢迎加 QQ 群 <strong>{QQ_GROUP}</strong> 参与内测。
+        </span>
+      </div>
+      <div class="other-platforms-links">
+        <a class="btn btn-secondary btn-sm" href="/ios/">前往 iOS 入口 →</a>
+        <a class="btn btn-secondary btn-sm" href="/mobile/">Android 移动端 →</a>
       </div>
     </div>
 
@@ -319,11 +333,61 @@ const platformData = PLATFORMS.map((p) => {
   }
 
   .download-footer {
-    margin-top: 56px;
+    margin-top: 40px;
     text-align: center;
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .other-platforms-bar {
+    max-width: 860px;
+    margin: 20px auto 0;
+    padding: 18px 22px;
+    border-radius: var(--radius-md);
+    background: var(--block-cream);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .other-platforms-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: var(--ink);
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .other-platforms-info code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: rgba(255, 255, 255, 0.75);
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+  }
+
+  .other-platforms-badge {
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--on-primary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .other-platforms-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
   .footer-link {

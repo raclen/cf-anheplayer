@@ -1,6 +1,7 @@
 ---
 import { GITHUB_REPO_URL as PC_REPO, TAURI_URL } from "@/data/platforms";
 import { MOBILE_REPO_URL } from "@/data/mobile";
+import { IOS_REPO_URL } from "@/data/ios";
 import { DOWNLOADER_REPO_URL } from "@/data/downloader";
 
 const year = new Date().getFullYear();
@@ -24,7 +25,7 @@ const { pcHref = "/" } = Astro.props;
         </div>
         <span class="footer-name">AnhePlayer 系列</span>
         <p class="footer-desc">
-          涵盖 PC 桌面端、移动端与轻量下载器的开源音乐套件，支持洛雪自定义音源与本地高保真播放，纯净无广告。
+          涵盖 PC 桌面端、Android / iOS 移动端与轻量下载器的开源音乐套件，支持洛雪自定义音源与本地高保真播放，纯净无广告。
         </p>
       </div>
 
@@ -32,7 +33,8 @@ const { pcHref = "/" } = Astro.props;
         <div class="footer-col">
           <h4>系列产品</h4>
           <a href={pcHref}>PC 桌面端 (Tauri v2)</a>
-          <a href="/mobile/">移动端 (Android)</a>
+          <a href="/mobile/">Android 移动端</a>
+          <a href="/ios/">iOS 端 (Swift · 内测中)</a>
           <a href="/downloader/">风宝音乐下载器 (Windows)</a>
           <a href="/sources/">洛雪音源状态监测</a>
         </div>
@@ -41,6 +43,7 @@ const { pcHref = "/" } = Astro.props;
           <h4>开源仓库</h4>
           <a href={PC_REPO} target="_blank" rel="noopener">AnhePlayer (PC)</a>
           <a href={MOBILE_REPO_URL} target="_blank" rel="noopener">AnhePlayer-Mobile</a>
+          <a href={IOS_REPO_URL} target="_blank" rel="noopener">AnhePlayer-iOS</a>
           <a href={DOWNLOADER_REPO_URL} target="_blank" rel="noopener">anhe-downloader</a>
           <a href="https://github.com/raclen/cf-anheplayer" target="_blank" rel="noopener">cf-anheplayer (本站)</a>
         </div>
@@ -49,6 +52,7 @@ const { pcHref = "/" } = Astro.props;
           <h4>技术与生态</h4>
           <a href={TAURI_URL} target="_blank" rel="noopener">Tauri v2 原生引擎</a>
           <a href="https://developer.android.com/jetpack/compose" target="_blank" rel="noopener">Jetpack Compose & Media3</a>
+          <a href="https://developer.apple.com/swift/" target="_blank" rel="noopener">Swift 原生 (iOS 16+)</a>
           <a href="https://go.dev/" target="_blank" rel="noopener">Go + 原生 WebView2</a>
           <a href="/sources-status.json" target="_blank" rel="noopener">音源实时可用性 API</a>
         </div>
