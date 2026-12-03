@@ -45,8 +45,25 @@ function parseScriptInfo(code) {
   }
 }
 
+function requestScope() {
+  let rejectCallback
+  const callbackFailure = new Promise((_, reject) => { rejectCallback = reject })
+  return {
+    responses: [],
+    callbackFailure,
+    fail(error) { rejectCallback?.(error) },
+    close() { rejectCallback = null },
+  }
+}
+
+function networkReason(error) {
+  const code = error?.cause?.code ?? error?.code
+  if (typeof code === 'string' && /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z0-9_]{1,24})$/.test(code)) return code
+  return error?.name === 'AbortError' ? '网络请求已取消' : '网络请求失败'
+}
+
 /** 兼容洛雪回调签名 (err, resp, body) 的 HTTP 请求实现 */
-function createRequest(onResponse) {
+function createRequest(requestContext) {
   return function request(url, options = {}, callback) {
     const cb = typeof options === 'function' ? options : callback
     const opts = typeof options === 'function' ? {} : options || {}
@@ -54,8 +71,6 @@ function createRequest(onResponse) {
 
     const controller = new AbortController()
     const timeout = Number(opts.timeout) > 0 ? Math.min(Number(opts.timeout), 60000) : 60000
-    const timer = setTimeout(() => controller.abort(), timeout)
-    timer.unref?.()
 
     // HTTP 请求头不区分大小写；直接展开对象会把 User-Agent 与默认值合并，
     // 这会改变 Flower / Grass 等音源声明的 lx-music 客户端标识。
@@ -85,11 +100,18 @@ function createRequest(onResponse) {
       }
     }
 
-    const endpoint = new URL(url)
     // 只记录域名，避免把路径、query 或请求头中的凭据写入公开结果。
-    const requestHost = endpoint.host
-    fetch(url, init)
-      .then(async (res) => {
+    const requestHost = new URL(url).host
+    const owner = requestContext.getStore()
+    const timer = setTimeout(() => controller.abort(), timeout)
+    timer.unref?.()
+
+    async function deliver() {
+      let error = null
+      let response = null
+      let detail
+      try {
+        const res = await fetch(url, init)
         const buf = Buffer.from(await res.arrayBuffer())
         const text = buf.toString('utf8')
         let body = text
@@ -98,7 +120,7 @@ function createRequest(onResponse) {
         } catch {
           /* 非 JSON 响应保持字符串；原始二进制通过 resp.raw 提供 */
         }
-        const resp = {
+        response = {
           statusCode: res.status,
           statusMessage: res.statusText,
           headers: Object.fromEntries(res.headers.entries()),
@@ -106,14 +128,25 @@ function createRequest(onResponse) {
           raw: buf,
           bytes: buf.length,
         }
-        onResponse?.({ host: requestHost, statusCode: res.status })
-        cb(null, resp, body)
-      })
-      .catch((err) => {
-        onResponse?.({ host: requestHost, error: err.cause?.code || err.cause?.message || err.message })
-        cb(err, null, null)
-      })
-      .finally(() => clearTimeout(timer))
+        detail = { host: requestHost, statusCode: res.status }
+      } catch (cause) {
+        error = cause ?? new Error('网络请求失败')
+        detail = { host: requestHost, error: networkReason(error) }
+      } finally {
+        clearTimeout(timer)
+      }
+
+      owner?.responses.push(detail)
+      try {
+        // 传输和脚本回调分开捕获；回调抛错或拒绝时不能再次调用它。
+        await cb(error, response, response?.body ?? null)
+      } catch {
+        const reason = detail.error ?? `HTTP ${detail.statusCode}`
+        owner?.fail(new Error(`音源 HTTP 回调异常；${reason}（${requestHost}）`))
+      }
+    }
+
+    void deliver()
 
     // 洛雪返回可直接调用的取消函数；保留 abort 属性兼容已有音源。
     const cancel = () => controller.abort()
@@ -198,7 +231,7 @@ export async function loadLxSourceCode(code, filename = 'remote-source.js', opti
     version: '2.0.0',
     env: 'desktop',
     EVENT_NAMES,
-    request: createRequest((result) => requestContext.getStore()?.push(result)),
+    request: createRequest(requestContext),
     on,
     send,
     utils,
@@ -244,41 +277,45 @@ export async function loadLxSourceCode(code, filename = 'remote-source.js', opti
   sandbox.window = sandbox
   sandbox.self = sandbox
 
-  let syncError = null
-  try {
-    vm.runInNewContext(code, sandbox, { filename, timeout: scriptTimeout })
-  } catch (err) {
-    syncError = err
-  }
-
+  const initScope = requestScope()
   let initError = null
-  if (!syncError) {
-    const timer = new Promise((resolve) => {
-      const t = setTimeout(() => resolve(null), initTimeout)
-      t.unref?.()
+  try {
+    const initialized = requestContext.run(initScope, async () => {
+      vm.runInNewContext(code, sandbox, { filename, timeout: scriptTimeout })
+      return initedPromise
     })
-    const result = await Promise.race([initedPromise, timer])
-    if (!result) initError = `初始化超时（${Math.round(initTimeout / 1000)} 秒）`
+    const timeout = `初始化超时（${Math.round(initTimeout / 1000)} 秒）`
+    const result = await withTimeout(Promise.race([initialized, initScope.callbackFailure]), initTimeout, timeout)
+    if (!result) initError = timeout
     else if (result.status === false) initError = result.message || '音源自检返回 status=false'
     else if (!result.sources || !Object.keys(result.sources).length) initError = '音源未声明任何平台'
-  } else {
-    initError = String(syncError.message || syncError)
+  } catch (error) {
+    initError = String(error?.message || error)
+  } finally {
+    initScope.close()
   }
 
   const handler = (handlers.get(EVENT_NAMES.request) || [])[0]
-  const requestHandler = typeof handler === 'function'
-    ? (data) => requestContext.run([], async () => {
-        try {
-          return await handler(data)
-        } catch (error) {
-          const detail = requestContext.getStore().findLast((item) => item.error || item.statusCode >= 400)
-          if (!detail) throw error
-          const reason = detail.error || `HTTP ${detail.statusCode}`
-          const message = error?.message || '音源请求失败'
-          throw new Error(`${message}；${reason}（${detail.host}）`, { cause: error })
-        }
-      })
-    : null
+  async function checkRequest(data) {
+    const scope = requestScope()
+    const result = requestContext.run(scope, async () => {
+      try {
+        return await handler(data)
+      } catch (error) {
+        const detail = scope.responses.findLast((item) => item.error || item.statusCode >= 400)
+        if (!detail) throw error
+        const reason = detail.error || `HTTP ${detail.statusCode}`
+        const message = error?.message || '音源请求失败'
+        throw new Error(`${message}；${reason}（${detail.host}）`, { cause: error })
+      }
+    })
+    try {
+      return await Promise.race([result, scope.callbackFailure])
+    } finally {
+      scope.close()
+    }
+  }
+  const requestHandler = typeof handler === 'function' ? checkRequest : null
 
   return {
     inited,

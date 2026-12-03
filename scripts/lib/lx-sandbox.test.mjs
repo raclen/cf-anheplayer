@@ -97,3 +97,69 @@ test('音源吞掉 HTTP 错误时，保留真实状态码且不泄露凭据', as
     await assert.rejects(loaded.requestHandler({ info: {} }), /HTTP 404（example\.test）/)
   })
 })
+
+test('纯文本 500 导致同步回调抛错时只调用一次，只失败所属检测', { timeout: 2000 }, async () => {
+  await withFetch(async (url) => new URL(url).pathname === '/bad'
+    ? new Response('Internal Server Error: private-body', { status: 500 })
+    : new Response('https://example.test/audio', { status: 404 }), async () => {
+    const loaded = await loadLxSourceCode(`
+      globalThis.badCalls = 0
+      lx.on('request', async ({ path }) => {
+        await Promise.resolve()
+        return new Promise((resolve, reject) => {
+          lx.request('https://example.test/' + path + '?key=private-query', {}, (error, response, body) => {
+            if (path === 'bad') badCalls++
+            if (error) return reject(error)
+            resolve(response.statusCode === 404 ? body : JSON.parse(body).url)
+          })
+        })
+      })
+      lx.send('inited', { sources: { wy: { qualitys: ['128k'] } } })
+    `)
+    const bad = loaded.requestHandler({ path: 'bad' })
+    const good = loaded.requestHandler({ path: 'good' })
+    await Promise.all([
+      assert.rejects(bad, { message: '音源 HTTP 回调异常；HTTP 500（example.test）' }),
+      good.then(result => assert.equal(result, 'https://example.test/audio')),
+    ])
+    assert.equal(loaded.sandbox.badCalls, 1)
+    assert.equal(await loaded.requestHandler({ path: 'good' }), 'https://example.test/audio')
+  })
+})
+
+test('网络或读体错误只回调一次，异步回调拒绝以脱敏错误结束检测', { timeout: 2000 }, async () => {
+  const failure = () => new TypeError('private-url?token=fixture', { cause: { code: 'ECONNRESET' } })
+  let fetchCalls = 0
+  await withFetch(async () => {
+    if (++fetchCalls === 1) throw failure()
+    return { async arrayBuffer() { throw failure() } }
+  }, async () => {
+    const loaded = await loadLxSourceCode(`
+      globalThis.callbackArgs = []
+      lx.on('request', () => new Promise(() => {
+        lx.request('https://example.test/resource', {}, async (error, response, body) => {
+          await Promise.resolve()
+          callbackArgs.push(error?.cause?.code === 'ECONNRESET' && response === null && body === null)
+          throw Error('private-callback-error')
+        })
+      }))
+      lx.send('inited', { sources: { wy: { qualitys: ['128k'] } } })
+    `)
+    for (let i = 1; i <= 2; i++) {
+      await assert.rejects(loaded.requestHandler({}), { message: '音源 HTTP 回调异常；ECONNRESET（example.test）' })
+      assert.deepEqual(Array.from(loaded.sandbox.callbackArgs), Array(i).fill(true))
+    }
+  })
+})
+
+test('初始化阶段的 HTTP 回调异常直接报告初始化失败', { timeout: 2000 }, async () => {
+  await withFetch(async () => new Response('Internal Server Error', { status: 500 }), async () => {
+    const loaded = await loadLxSourceCode(`
+      lx.request('https://example.test/init', {}, (_, response) => {
+        JSON.parse(response.body)
+      })
+    `)
+    assert.equal(loaded.initOk, false)
+    assert.equal(loaded.initError, '音源 HTTP 回调异常；HTTP 500（example.test）')
+  })
+})
