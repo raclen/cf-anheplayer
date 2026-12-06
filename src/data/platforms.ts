@@ -58,6 +58,17 @@ export const PLATFORMS: PlatformAsset[] = [
   },
 ];
 
+// 没有对应发布资产时不展示，避免把当前 Windows 版本拼成不存在的安装包。
+export const EXTRA_DESKTOP_PACKAGES = [
+  { id: "linux-deb", label: "Ubuntu 24.04", note: "x64 · .deb 安装包", suffix: "_amd64.deb" },
+  {
+    id: "mac-dmg",
+    label: "macOS 14 或更新版本",
+    note: "Apple Silicon · .dmg · 未做 Developer ID 签名和 Apple 公证",
+    suffix: "_aarch64.dmg",
+  },
+] as const;
+
 /** 构造某安装包在指定版本下的兜底直链（API 失败时使用）。 */
 export function fallbackUrl(p: PlatformAsset, version = FALLBACK_VERSION): string {
   return `${GITHUB_REPO_URL}/releases/download/v${version}/AnhePlayer_${version}_${p.file}`;
