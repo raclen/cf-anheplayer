@@ -20,7 +20,7 @@ export interface ReleaseItem {
 
 export interface ReleasesData {
   updatedAt: string;
-  pc: ReleaseItem;
+  pc: ReleaseItem & { desktopBetaDownloads?: Record<string, Record<string, number>> };
   mobile: ReleaseItem;
   downloader: ReleaseItem;
   ios?: ReleaseItem;

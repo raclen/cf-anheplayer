@@ -94,14 +94,21 @@ export async function prepareReleases(root) {
       // 汇总历史所有正式版本的安装包下载量；更新器附属文件单独统计，不对外展示
       let totalDownloads = 0;
       let updaterDownloads = 0;
+      const desktopBetaDownloads = {};
       for (const rel of releases) {
         if (!Array.isArray(rel.assets)) continue;
+        // 内测不走最新正式版；按发布标签和文件名记录，避免混用其他安装包的次数。
+        const isDesktopBeta = key === "pc" && !rel.draft && rel.prerelease && rel.tag_name?.startsWith("desktop-beta-");
+        const betaDownloads = isDesktopBeta ? (desktopBetaDownloads[rel.tag_name] = {}) : null;
         for (const asset of rel.assets) {
           const count = asset.download_count || 0;
           if (isUpdaterArtifact(asset.name)) {
             updaterDownloads += count;
           } else {
             totalDownloads += count;
+            if (betaDownloads && asset.state === "uploaded" && Number.isSafeInteger(asset.download_count) && count >= 0) {
+              betaDownloads[asset.name] = count;
+            }
           }
         }
       }
@@ -129,6 +136,7 @@ export async function prepareReleases(root) {
         publishedAt: latestRelease.published_at || latestRelease.created_at,
         totalDownloads,
         assets,
+        ...(key === "pc" ? { desktopBetaDownloads } : {}),
       };
       console.log(
         `[releases] ${key} 同步成功: ${tag}, 全版本安装包累计下载量: ${totalDownloads}（更新器附属文件 ${updaterDownloads} 次未计入）, assets 数量: ${assets.length}`

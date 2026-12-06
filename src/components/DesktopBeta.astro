@@ -1,6 +1,8 @@
 ---
-import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
-import { fmtSize, getMirrorUrl } from "@/data/releases";
+import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, DESKTOP_BETA_TAG, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
+import { fmtSize, getMirrorUrl, releasesData } from "@/data/releases";
+
+const downloads = releasesData.pc.desktopBetaDownloads?.[DESKTOP_BETA_TAG];
 ---
 
 <section class="desktop-beta" id="desktop-beta" aria-labelledby="desktop-beta-title">
@@ -17,7 +19,14 @@ import { fmtSize, getMirrorUrl } from "@/data/releases";
           <h4 id={`${platform.id}-title`}>{platform.label}</h4>
           <span>{fmtSize(platform.size)}</span>
         </div>
-        <p class="desktop-beta__requirement">{platform.requirement}</p>
+        <p class="desktop-beta__requirement">
+          {platform.requirement}
+          <span class="desktop-beta__downloads" title="GitHub Release 统计">
+            {typeof downloads?.[platform.filename] === "number"
+              ? `下载 ${downloads[platform.filename].toLocaleString("zh-CN")} 次`
+              : "下载量暂未同步"}
+          </span>
+        </p>
         <p class="desktop-beta__install">{platform.install}</p>
         {platform.id === "desktop-linux" && <code class="desktop-beta__command">sudo apt install ./{platform.filename}</code>}
         <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(desktopBetaAssetUrl(platform.filename))}>
@@ -100,7 +109,13 @@ import { fmtSize, getMirrorUrl } from "@/data/releases";
   .desktop-beta__requirement,
   .desktop-beta__checksum { font-size: 0.83rem; }
 
-  .desktop-beta__requirement { font-weight: 600; }
+  .desktop-beta__requirement {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-weight: 600;
+  }
+  .desktop-beta__downloads { font-weight: 400; white-space: nowrap; }
   .desktop-beta__install { font-size: 0.9rem; }
 
   .desktop-beta__command {

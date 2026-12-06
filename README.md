@@ -138,7 +138,7 @@ cf-anheplayer/
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 更新音源：把新文件放进 `sources/优质` 或 `sources/一般`，然后执行 `pnpm sources:check`；也可用 `scripts/sync-sources.mjs` 从本地目录整体同步。
 - 新增在线音源：在 `sources/remote.json` 里追加 `{ id, title, url, mirror }` 条目即可，无需下载脚本。
-- 下载统计：`pnpm releases:sync` 会拉取三个仓库的全部 Release，把安装包（不含 `.sig`、`latest.json` 等更新器附属文件）的历史下载量汇总进 `src/data/releases-cache.json`；构建与开发启动时也会自动执行。脚本支持 `GITHUB_TOKEN` / `GH_TOKEN` 环境变量，GitHub Actions 已自动注入，Cloudflare Pages 若配置同名变量可进一步降低限流影响。
+- 下载统计：`pnpm releases:sync` 会拉取各产品仓库的 Release，把安装包（不含 `.sig`、`latest.json` 等更新器附属文件）的历史下载量汇总进 `src/data/releases-cache.json`；Linux 和 macOS 内测卡片按 `desktop-beta-*` 标签及文件名显示对应安装包的下载量。数字以 GitHub Release 记录为准。构建与开发启动时也会自动同步；GitHub Actions 已注入 `GITHUB_TOKEN`，Cloudflare Pages 可配置 `GITHUB_TOKEN` / `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
 - 站点域名变化时，同步修改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 地址。
 - 改分享图文案或配色：改 `scripts/generate-og.mjs` 的 `PAGES` 后运行 `node scripts/generate-og.mjs`，产物直接落在 `public/og/` 与 `public/og-image.png`。

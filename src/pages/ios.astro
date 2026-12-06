@@ -23,6 +23,9 @@ import { IOS_FAQ } from "@/data/faq";
 const ios = getIosRelease();
 const ipaAsset = ios.ipaAsset;
 const fallbackMirrorUrl = getMirrorUrl(IOS_FALLBACK_URL);
+const downloadCountText = ios.publishedAt
+  ? `累计下载 ${ios.totalDownloads.toLocaleString("zh-CN")} 次`
+  : "下载量暂未同步";
 
 const softwareLd = {
   "@context": "https://schema.org",
@@ -159,8 +162,14 @@ const featureIcons: Record<string, string> = {
                 <span id="ios-hero-version">测试版 v{ios.version}</span>
               </span>
               <span class="meta-item">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span title="GitHub Release 统计">{downloadCountText}</span>
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>
                 </svg>
                 <span>需电脑签名侧载 · 非 Safari 直装</span>
               </span>
@@ -297,8 +306,8 @@ const featureIcons: Record<string, string> = {
             <a class="footer-link" href={IOS_RELEASES_URL} target="_blank" rel="noopener">
               在 GitHub Releases 查看所有更新日志与源码仓库 →
             </a>
-            <p class="api-status" id="ios-api-status">
-              已同步最新测试版 v{ios.version}（累计 {ios.totalDownloads.toLocaleString()} 次下载）
+            <p class="api-status">
+              <span id="ios-api-status">测试版 v{ios.version}</span>（{downloadCountText}）
             </p>
           </div>
         </div>
@@ -480,7 +489,7 @@ const featureIcons: Record<string, string> = {
         if (cardOfficialBtn) cardOfficialBtn.href = downloadUrl;
 
         if (statusEl) {
-          statusEl.textContent = `已连接 GitHub 同步最新测试版 ${tag}（${ipaAsset.name}）`;
+          statusEl.textContent = `已连接 GitHub 同步最新测试版 ${tag}`;
         }
       } catch {
         // 静默保留静态预渲染内容
