@@ -28,7 +28,7 @@ export const GET: APIRoute = ({ site }) => {
 ## 产品
 - [PC 桌面端（Windows）](${SITE}/)：Tauri v2 + Rust 原生内核的桌面音乐播放器，当前版本 v${pc.version}。支持洛雪插件音源、本地曲库、网易云私人雷达与主题市场。
 - [移动端（Android）](${SITE}/mobile/)：Kotlin + Jetpack Compose + Media3 构建，当前版本 v${mobile.version}。内置 QuickJS 洛雪音源引擎、四平台聚合搜索、10 档 AutoEQ 音效，适配 Android 7.0+ 与 32 位设备。
-- [iOS 端（iPhone 内测中）](${SITE}/ios/)：纯原生 Swift 客户端（最低 iOS 16），当前测试版本 v${ios.version}（正在开发中，敬请期待正式版）。已提供未签名 .ipa 下载地址，欢迎加 QQ 群 ${QQ_GROUP} 参与内测。
+- [iOS 端（iPhone 内测中）](${SITE}/ios/)：原生 Swift 客户端（最低 iOS 16），当前测试版本 v${ios.version}。提供实际界面截图、本地音乐、公开歌单、十段均衡器介绍，以及未签名 IPA 下载和电脑侧载指引；欢迎加 QQ 群 ${QQ_GROUP} 参与内测。
 - [风宝音乐下载器（Windows）](${SITE}/downloader/)：Go + 原生 WebView2 单文件 9.3MB 免安装下载器，当前版本 v${downloader.version}。四源聚合检索，MP3 自动写入 ID3v2.3 标签并内嵌 500×500 封面与滚动歌词。
 - [洛雪音源状态监测](${SITE}/sources/)：每 4 小时自动检测自定义音源的拉流可用性，当前收录 ${status?.summary?.total ?? 0} 个音源，最近一次检测 ${updated}。
 

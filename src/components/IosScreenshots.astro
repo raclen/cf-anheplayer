@@ -1,0 +1,68 @@
+---
+import { Image } from "astro:assets";
+import {
+  IOS_SCREENSHOTS,
+  IOS_SCREENSHOT_VERSION,
+  IOS_SCREENSHOT_ENVIRONMENT,
+} from "@/data/ios-screenshots";
+---
+
+<section class="section screenshots-section" id="screenshots">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow">实际界面 · 不只是功能清单</span>
+      <h2 class="section-title">把音乐放在中心<br /><span class="gradient-text">看看 iPhone 上的 AnhePlayer</span></h2>
+      <p class="section-desc">
+        从搜索、歌单到播放与音效，选取测试过程中的 8 张原始截图，带你认识日常使用入口。
+      </p>
+    </div>
+
+    <div class="screenshots-grid">
+      {IOS_SCREENSHOTS.map((shot) => (
+        <figure class="screenshot-card reveal">
+          <a class="screenshot-link" href={shot.image.src} target="_blank" rel="noopener" aria-label={`查看${shot.title}的完整截图（新窗口）`}>
+            <Image
+              src={shot.image}
+              alt={shot.alt}
+              widths={[240, 360, 480, 591]}
+              sizes="(max-width: 520px) 78vw, (max-width: 960px) 42vw, 260px"
+              format="webp"
+              quality={85}
+              loading="lazy"
+            />
+            <span class="screenshot-hint">查看完整截图 ↗</span>
+          </a>
+          <figcaption>
+            <h3>{shot.title}</h3>
+            <p>{shot.desc}</p>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+
+    <p class="screenshot-note">
+      截图来自 v{IOS_SCREENSHOT_VERSION} · {IOS_SCREENSHOT_ENVIRONMENT} 的实际页面测试，未注入登录或推荐数据。
+      播放与音效图使用内置离线样曲；界面展示不代表外部音源取流、电台起播或真机锁屏播放已完成验证。
+      下载版本会持续更新，实际界面可能随版本和系统变化。
+    </p>
+  </div>
+</section>
+
+<style>
+  .screenshots-section { background: var(--canvas); }
+  .screenshots-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
+  .screenshot-card { min-width: 0; }
+  .screenshot-link { position: relative; display: block; padding: 8px; border: 1px solid var(--hairline); border-radius: 24px; background: var(--surface-soft); box-shadow: var(--shadow-md); transition: transform 0.2s ease; }
+  .screenshot-link:hover { transform: translateY(-4px); }
+  .screenshot-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+  .screenshot-link img { width: 100%; height: auto; border-radius: 17px; }
+  .screenshot-hint { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 5px 10px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-primary); font-size: 0.72rem; white-space: nowrap; opacity: 0; transition: opacity 0.2s ease; }
+  .screenshot-link:hover .screenshot-hint, .screenshot-link:focus-visible .screenshot-hint { opacity: 1; }
+  figcaption { padding: 18px 4px 0; }
+  figcaption h3 { font-size: 1.04rem; margin-bottom: 7px; }
+  figcaption p { font-size: 0.88rem; color: var(--ink); opacity: 0.7; line-height: 1.65; }
+  .screenshot-note { max-width: 860px; margin: 36px auto 0; padding: 18px 22px; border: 1px solid var(--hairline); border-radius: var(--radius-md); background: var(--surface-soft); font-size: 0.84rem; line-height: 1.75; color: var(--ink); }
+  @media (max-width: 960px) { .screenshots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 660px; margin-inline: auto; } }
+  @media (max-width: 520px) { .screenshots-grid { grid-template-columns: minmax(0, 1fr); max-width: 320px; gap: 32px; } }
+  @media (prefers-reduced-motion: reduce) { .screenshot-link, .screenshot-hint { transition: none; } .screenshot-link:hover { transform: none; } }
+</style>

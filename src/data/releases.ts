@@ -1,5 +1,6 @@
 // 项目全平台 Release 缓存与国内加速下载辅助函数
 import releasesCache from "./releases-cache.json";
+import { IOS_FALLBACK_VERSION } from "./ios";
 
 export interface ReleaseAsset {
   name: string;
@@ -117,12 +118,12 @@ export function getDownloaderRelease() {
 export function getIosRelease() {
   const item: ReleaseItem = releasesData.ios ?? {
     repo: "raclen/AnhePlayer-iOS",
-    tag: "v0.1.12",
-    version: "0.1.12",
+    tag: `v${IOS_FALLBACK_VERSION}`,
+    version: IOS_FALLBACK_VERSION,
     totalDownloads: 0,
     assets: [],
   };
-  const ipaAsset = item.assets.find((a) => a.name.endsWith(".ipa")) || item.assets[0];
+  const ipaAsset = item.assets.find((a) => a.name.endsWith(".ipa"));
 
   return {
     ...item,

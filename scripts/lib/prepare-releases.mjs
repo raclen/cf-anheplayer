@@ -21,7 +21,7 @@ const REPOS = {
   ios: {
     owner: "raclen",
     repo: "AnhePlayer-iOS",
-    defaultVersion: "0.1.12",
+    defaultVersion: "0.1.20",
   },
 };
 

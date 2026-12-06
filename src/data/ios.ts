@@ -8,7 +8,7 @@ export const IOS_RELEASES_LATEST_URL = `${IOS_RELEASES_URL}/latest`;
 export const IOS_LATEST_API = `https://api.github.com/repos/${IOS_OWNER}/${IOS_REPO}/releases/latest`;
 
 /** API 不可用时的兜底版本与下载直链 */
-export const IOS_FALLBACK_VERSION = "0.1.12";
+export const IOS_FALLBACK_VERSION = "0.1.20";
 export const IOS_FALLBACK_FILE = `AnhePlayer-iOS-v${IOS_FALLBACK_VERSION}-unsigned.ipa`;
 export const IOS_FALLBACK_URL = `${IOS_REPO_URL}/releases/download/v${IOS_FALLBACK_VERSION}/${IOS_FALLBACK_FILE}`;
 
@@ -22,17 +22,17 @@ export const IOS_FEATURES: IosFeature[] = [
   {
     icon: "native",
     title: "原生 Swift 客户端 · iOS 16+",
-    desc: "纯原生 Swift 架构打造，无需第三方 Swift 包或 CocoaPods；在 iOS 26 上适配系统 Liquid Glass 材质，兼顾轻巧体积与顺滑交互。",
+    desc: "SwiftUI 与系统 AVQueuePlayer 构建，无需第三方 Swift 包或 CocoaPods。iOS 26 使用 Liquid Glass，旧系统沿用系统模糊材质。",
   },
   {
     icon: "source",
     title: "洛雪音源本地与链接导入",
-    desc: "支持从系统「文件」导入 .js 脚本或粘贴 HTTPS 订阅链接下载验证，最多管理 8 个已验证音源并随时切换，默认支持最高 FLAC 24-bit。",
+    desc: "从「文件」或可信 HTTPS 直链导入 .js，最多管理 8 个已验证音源。播放与下载音质独立设置，实际音质取决于曲目与脚本共同支持的档位。",
   },
   {
     icon: "discover",
     title: "多平台搜歌、榜单与在线电台",
-    desc: "支持本地与在线分区搜索、公开歌单导入、排行榜与热门歌单浏览，并内置支持按地区与语言筛选的 HTTPS 在线电台。",
+    desc: "本地与在线分区搜索，浏览公开榜单和热门歌单；国内广播与网络台不依赖洛雪。在线目录和直播可用性取决于平台及网络环境。",
   },
   {
     icon: "library",
@@ -42,7 +42,22 @@ export const IOS_FEATURES: IosFeature[] = [
   {
     icon: "sync",
     title: "跨端 WebDAV 歌单同步",
-    desc: "与桌面端、Android 端共用 AnhePlayer/AnhePlayerBackup.json 规范，支持歌单、收藏与电台收藏双向合并，配置保存在本机钥匙串。",
+    desc: "与桌面端、Android 端共用 WebDAV 备份格式，合并歌单及受支持的在线歌曲、旧电台收藏。音频与本地曲目不参与同步，凭据只存本机钥匙串。",
+  },
+  {
+    icon: "effects",
+    title: "十段均衡器与音效预设",
+    desc: "预设、自定义频段与预增益按需开启，不重建播放队列。兼容音轨才应用处理，HLS、受保护或不支持的内容使用原声旁路。",
+  },
+  {
+    icon: "queue",
+    title: "播放队列与睡眠定时",
+    desc: "顺序、列表循环、单曲循环和随机模式，支持搜索、排序与多选。可按分钟或曲终暂停；重启恢复队列和进度，但不会自动出声。",
+  },
+  {
+    icon: "playlist",
+    title: "歌单导入与网易云推荐",
+    desc: "导入公开平台链接、洛雪歌单文件或本地 M3U。网易云推荐需要本人授权，播放仍依赖兼容音源；账号不用于绕过歌曲权限。",
   },
   {
     icon: "sideload",
@@ -64,7 +79,7 @@ export const IOS_GUIDE_STEPS = [
   },
   {
     step: "03",
-    title: "开启开发者模式并加群内测",
-    desc: "按提示在 iOS「设置 → 隐私与安全性 → 开发者模式」启用并信任证书即可体验；免费账号每 7 天续签一次，欢迎加入 QQ 群参与内测交流。",
+    title: "按提示启用并定期续签",
+    desc: "按提示启用「设置 → 隐私与安全性 → 开发者模式」并重启，必要时在「通用 → VPN 与设备管理」信任自己的开发者身份。免费账号签名通常 7 天到期，需定期续签。",
   },
 ];

@@ -5,6 +5,7 @@ import { getPcRelease, getMobileRelease, getDownloaderRelease, getIosRelease } f
 import { FEATURES } from "@/data/features";
 import { MOBILE_FEATURES, MOBILE_GUIDE_STEPS } from "@/data/mobile";
 import { IOS_FEATURES, IOS_GUIDE_STEPS } from "@/data/ios";
+import { IOS_SCREENSHOT_VERSION, IOS_SCREENSHOT_ENVIRONMENT } from "@/data/ios-screenshots";
 import { DOWNLOADER_FEATURES, DOWNLOADER_GUIDE_STEPS } from "@/data/downloader";
 import { PC_FAQ, MOBILE_FAQ, IOS_FAQ, DOWNLOADER_FAQ, SOURCES_FAQ } from "@/data/faq";
 import { QQ_GROUP } from "@/data/platforms";
@@ -76,8 +77,9 @@ ${faqBlock(MOBILE_FAQ)}
 ## 3. iOS 端（iPhone · 开发内测中）
 
 页面：${SITE}/ios/
-定位：独立的原生 Swift iPhone 客户端，最低支持 iOS 16。正在开发中，敬请期待正式版；现已提供未签名 .ipa 测试包下载，欢迎加 QQ 群 ${QQ_GROUP} 参与内测。
+定位：独立的原生 Swift iPhone 客户端，最低支持 iOS 16，持续迭代并开放内测。提供未签名 IPA 下载与 Windows / Mac 侧载指引，欢迎加 QQ 群 ${QQ_GROUP} 参与内测。
 当前测试版本：v${ios.version}；下载量累计 ${ios.totalDownloads.toLocaleString()} 次。
+界面预览：${SITE}/ios/#screenshots，选取 v${IOS_SCREENSHOT_VERSION} 在 ${IOS_SCREENSHOT_ENVIRONMENT} 的 8 张实际截图，覆盖搜索、榜单、歌单、电台目录、播放器、音效、队列与导入。播放器和音效使用内置离线样曲；截图不代表外部音源、电台起播或真机锁屏播放已验证，截图版本与下载版本独立。
 
 功能：
 ${featureBlock(IOS_FEATURES)}

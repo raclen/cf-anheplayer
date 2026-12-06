@@ -1,5 +1,6 @@
 // 生成 1200×630 的社交分享图（Open Graph / Twitter Card）与 180×180 的 apple-touch-icon。
 // 产物直接提交到 public/，无需在 CI 中执行；修改文案或配色后重新运行 `node scripts/generate-og.mjs`。
+// 仅更新一个页面时可传入目标文件，如 `node scripts/generate-og.mjs og/ios.png`。
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -135,6 +136,14 @@ const PAGES = [
     footer: ["anhe-player.loc.cc/mobile/", "Android 7.0+ · 64/32 位双包"],
   },
   {
+    file: "og/ios.png",
+    eyebrow: "iPhone 原生客户端",
+    titleLines: ["AnhePlayer iOS", "让音乐回到主角"],
+    subtitleLines: ["实际界面预览 · 本地与在线音乐", "十段均衡器 · 歌单与队列管理"],
+    palette: "cream",
+    footer: ["anhe-player.loc.cc/ios/", "iOS 16+ · 未签名 IPA · 电脑侧载内测"],
+  },
+  {
     file: "og/downloader.png",
     eyebrow: "Windows 下载器",
     titleLines: ["风宝音乐下载器", "单文件 9.3MB 免安装"],
@@ -153,13 +162,17 @@ const PAGES = [
 ];
 
 const main = async () => {
-  for (const page of PAGES) {
+  const target = process.argv[2];
+  const pages = target ? PAGES.filter((page) => page.file === target) : PAGES;
+  if (!pages.length) throw new Error(`未知分享图目标：${target}`);
+  for (const page of pages) {
     const out = path.join(root, "public", page.file);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const buffer = await sharp(Buffer.from(svgTemplate(page))).png({ compressionLevel: 9 }).toBuffer();
     fs.writeFileSync(out, buffer);
     console.log(`[og] ${path.relative(root, out)} ${buffer.length} bytes`);
   }
+  if (target) return;
 
   // apple-touch-icon：iOS 添加到主屏时使用
   const iconBuffer = await sharp(logoSrc)

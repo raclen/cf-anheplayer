@@ -3,6 +3,9 @@ import Layout from "@/layouts/Layout.astro";
 import Nav from "@/components/Nav.astro";
 import Footer from "@/components/Footer.astro";
 import Faq from "@/components/Faq.astro";
+import IosScreenshots from "@/components/IosScreenshots.astro";
+import { Image } from "astro:assets";
+import { IOS_HERO_PLAYER, IOS_HERO_SEARCH, IOS_SCREENSHOT_VERSION, IOS_SCREENSHOT_ENVIRONMENT } from "@/data/ios-screenshots";
 import { QQ_GROUP } from "@/data/platforms";
 import {
   IOS_REPO_URL,
@@ -39,13 +42,15 @@ const softwareLd = {
   license: IOS_REPO_URL,
   codeRepository: IOS_REPO_URL,
   description:
-    "AnhePlayer 原生 iPhone 客户端（正在开发中），最低支持 iOS 16，支持洛雪音源导入、本地音乐、在线电台与跨端 WebDAV 同步，已提供未签名 .ipa 测试下载并开放加群内测。",
+    "AnhePlayer 原生 iPhone 音乐播放器，最低支持 iOS 16。提供实际界面预览，支持本地音乐、洛雪音源、公开榜单、十段均衡器与 WebDAV 歌单同步；未签名 IPA 需通过电脑侧载安装。",
   featureList: [
     "纯原生 Swift 构建，支持 iOS 16+",
     "洛雪 .js 音源本地与链接导入",
     "本地曲库、多平台搜索与在线电台",
     "单曲离线下载与封面歌词缓存",
     "跨端 WebDAV 歌单与收藏同步",
+    "十段均衡器、音效预设与睡眠定时",
+    "公开歌单、排行榜与播放队列管理",
   ],
   offers: { "@type": "Offer", price: "0", priceCurrency: "CNY" },
   publisher: { "@id": `${absoluteUrl(Astro.site, "/")}#organization` },
@@ -67,16 +72,22 @@ const featureIcons: Record<string, string> = {
     '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
   sideload:
     '<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+  effects:
+    '<path d="M4 3v18M12 3v18M20 3v18M1 8h6M9 16h6M17 10h6"/>',
+  queue:
+    '<path d="M4 6h16M4 12h10M4 18h10m4-5 4 3-4 3z"/>',
+  playlist:
+    '<path d="M4 6h12M4 11h12M4 16h6M19 10v9"/><circle cx="16" cy="19" r="3"/>',
 };
 ---
 
 <Layout
-  title="AnhePlayer iOS 端 · 原生 iPhone 客户端内测与 IPA 测试下载"
-  description="AnhePlayer iOS 原生客户端（正在开发中，敬请期待）。最低支持 iOS 16，支持洛雪音源、本地曲库、在线电台与 WebDAV 跨端同步，现已提供未签名 .ipa 下载地址，欢迎加入 QQ 群参与内测。"
+  title="AnhePlayer iOS · iPhone 音乐播放器界面预览与 IPA 下载"
+  description="看看 AnhePlayer 在 iPhone 上的实际界面：多平台搜索、公开歌单、原生播放器、十段均衡器和本地音乐。支持 iOS 16+，提供未签名 IPA 下载、Windows 侧载指引及洛雪音源使用说明，欢迎参与内测。"
   keywords="AnhePlayer iOS, 安禾播放器 iPhone, 洛雪音源 iOS, iOS 音乐播放器, IPA 下载, Sideloadly 侧载, 安禾内测"
   favicon="/logo.png"
-  ogImage="/og/mobile.png"
-  ogImageAlt="AnhePlayer 安禾播放器 iOS 端"
+  ogImage="/og/ios.png"
+  ogImageAlt="AnhePlayer iOS 原生音乐播放器：界面预览与 IPA 侧载内测"
   jsonLd={[softwareLd, faqLd]}
   breadcrumbs={[{ name: "iOS 端", path: "/ios/" }]}
 >
@@ -98,16 +109,16 @@ const featureIcons: Record<string, string> = {
             <div class="status-pill-row">
               <span class="status-pill">
                 <span class="status-dot" aria-hidden="true"></span>
-                正在开发中 · 敬请期待正式版
+                持续迭代 · 开放内测
               </span>
               <span class="eyebrow">iOS 16+ · 原生 Swift · 内测开启</span>
             </div>
 
             <h1 class="hero-title">
-              原生 iPhone 听歌体验<br /><span class="gradient-text">正在加速开发中</span>
+              让音乐回到主角<br /><span class="gradient-text">在 iPhone 上，轻松听</span>
             </h1>
             <p class="hero-desc">
-              独立的原生 Swift 客户端，最低支持 <strong>iOS 16</strong>。支持本地音乐、洛雪音源、在线电台与跨端 WebDAV 歌单同步。目前项目仍在持续打磨与完善中，敬请期待；现已开放未签名 <code>.ipa</code> 测试包下载，欢迎加群参与内测体验与问题反馈！
+              为 <strong>iOS 16+</strong> 打造的原生 Swift 播放器。从本地音乐到在线发现，从歌单到十段均衡器，把常用功能放在顺手的位置。现已开放未签名 <code>.ipa</code> 内测包，下载后用电脑侧载，欢迎一起打磨更好的听歌体验。
             </p>
 
             <div class="hero-actions">
@@ -125,17 +136,12 @@ const featureIcons: Record<string, string> = {
               </a>
               <a
                 class="btn btn-secondary"
-                id="ios-hero-official-btn"
-                href={ipaAsset?.downloadUrl || IOS_FALLBACK_URL}
-                target="_blank"
-                rel="noopener"
-                title="GitHub 官方原链下载"
+                href="#screenshots"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3v11m0 0 4-4m-4 4-4-4"/>
-                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                  <rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/>
                 </svg>
-                <span>GitHub 官方直链</span>
+                <span>看看实际界面 ↓</span>
               </a>
               <a class="btn btn-secondary" href={IOS_REPO_URL} target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" fill="currentColor">
@@ -156,7 +162,7 @@ const featureIcons: Record<string, string> = {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
                 </svg>
-                <span>安装包 {ipaAsset?.formattedSize || "约 3.0 MB"}</span>
+                <span>需电脑签名侧载 · 非 Safari 直装</span>
               </span>
               <span class="meta-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -167,52 +173,37 @@ const featureIcons: Record<string, string> = {
             </div>
           </div>
 
-          <!-- 右侧内测卡片与状态概览 -->
+          <!-- 原始测试截图：不合成手机界面或伪造在线播放状态 -->
           <div class="hero-visual reveal" id="beta">
-            <div class="beta-card">
-              <div class="beta-card-top">
-                <div class="beta-app-id">
-                  <img src="/logo.png" alt="AnhePlayer iOS Logo" width="52" height="52" />
-                  <div>
-                    <h3>AnhePlayer iOS</h3>
-                    <span>原生 Swift 客户端 · 最低 iOS 16</span>
-                  </div>
-                </div>
-                <span class="beta-tag">开发中 · 内测</span>
+            <div class="hero-screens">
+              <div class="hero-screen hero-screen-search">
+                <Image src={IOS_HERO_SEARCH} alt="AnhePlayer iOS 酷狗搜索结果实际界面" widths={[220, 330, 440, 591]} sizes="(max-width: 520px) 38vw, 200px" format="webp" quality={85} loading="eager" />
               </div>
-
-              <div class="beta-notice">
-                <h4>欢迎加群参与内测</h4>
-                <p>
-                  当前处于持续开发与高频迭代期，正式版敬请期待！欢迎加入官方交流群抢先体验测试版、获取侧载指导并反馈使用问题。
-                </p>
+              <div class="hero-screen hero-screen-player">
+                <Image src={IOS_HERO_PLAYER} alt="AnhePlayer iOS 原生播放器，正在播放内置离线样曲《晨光》" widths={[220, 330, 440, 591]} sizes="(max-width: 520px) 44vw, 230px" format="webp" quality={85} loading="eager" fetchpriority="high" />
               </div>
-
-              <div class="beta-qq-box">
-                <div class="beta-qq-info">
-                  <span class="beta-qq-label">官方内测 QQ 群</span>
-                  <strong class="beta-qq-number">{QQ_GROUP}</strong>
-                </div>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm beta-copy-btn"
-                  data-copy-qq={QQ_GROUP}
-                >
-                  <span class="copy-label-default">复制群号加群</span>
-                  <span class="copy-label-done" hidden>已复制 {QQ_GROUP} ✓</span>
-                </button>
+            </div>
+            <p class="hero-screen-note">v{IOS_SCREENSHOT_VERSION} · {IOS_SCREENSHOT_ENVIRONMENT} · 实际截图<br />播放器展示内置离线样曲</p>
+            <div class="beta-qq-box">
+              <div class="beta-qq-info">
+                <span class="beta-qq-label">一起体验与反馈 · 官方内测 QQ 群</span>
+                <strong class="beta-qq-number">{QQ_GROUP}</strong>
               </div>
-
-              <ul class="beta-checklist">
-                <li>✓ 已有可用测试版 <code>.ipa</code> 下载地址</li>
-                <li>✓ 支持 Sideloadly / AltStore 侧载安装</li>
-                <li>✓ 持续完善功能与稳定性，敬请期待正式版</li>
-              </ul>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm beta-copy-btn"
+                data-copy-qq={QQ_GROUP}
+              >
+                <span class="copy-label-default">复制群号加群</span>
+                <span class="copy-label-done" hidden>已复制 {QQ_GROUP} ✓</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
     </section>
+
+    <IosScreenshots />
 
     <!-- 下载区域 -->
     <section class="section download-section" id="download">
@@ -220,10 +211,10 @@ const featureIcons: Record<string, string> = {
         <div class="section-head center reveal">
           <span class="eyebrow">测试包下载</span>
           <h2 class="section-title">
-            获取 iOS <span class="gradient-text">内测预览包 (.ipa)</span>
+            下载 IPA，<span class="gradient-text">在自己的 iPhone 上体验</span>
           </h2>
           <p class="section-desc">
-            项目正在持续开发中，正式版敬请期待。当前 Release 提供未签名 <code>.ipa</code>，需通过电脑侧载签名安装；如遇安装或使用问题，欢迎加 QQ 群 <strong>{QQ_GROUP}</strong> 内测反馈。
+            最低支持 iOS 16，未上架 App Store。Release 提供未签名 <code>.ipa</code>，需在 Windows / Mac 上用自己的 Apple 账号签名侧载；下载文件本身不会直接安装到手机。
           </p>
         </div>
 
@@ -236,7 +227,7 @@ const featureIcons: Record<string, string> = {
             </div>
             <div class="os-text-info">
               <h3>iPhone / iOS 测试安装包 (.ipa)</h3>
-              <span>最低支持 iOS 16 · 未签名测试包 · 正在开发中（敬请期待正式版）</span>
+              <span>最低支持 iOS 16 · 持续迭代内测 · 未签名，需电脑侧载</span>
             </div>
           </div>
 
@@ -248,7 +239,7 @@ const featureIcons: Record<string, string> = {
                     AnhePlayer iOS Unsigned IPA
                     <span class="asset-badge">内测版 · 需侧载签名</span>
                   </span>
-                  <span class="asset-size" id="ios-asset-size">{ipaAsset?.formattedSize || "约 3.0 MB"}</span>
+                  <span class="asset-size" id="ios-asset-size">{ipaAsset?.formattedSize || "大小以下载文件为准"}</span>
                 </div>
                 <span class="asset-note">
                   请勿解压 IPA 或直接在 Safari 安装；下载后使用 Sideloadly / AltStore Classic 签名安装到 iPhone
@@ -323,7 +314,7 @@ const featureIcons: Record<string, string> = {
             专为 iPhone 打造的<br /><span class="gradient-text">原生纯净播放器</span>
           </h2>
           <p class="section-desc">
-            不依赖第三方 Swift 臃肿框架，从播放内核、音源兼容到跨端备份全部原生实现；更多功能正在持续开发中，敬请期待。
+            SwiftUI 界面与系统播放内核，搭配本地曲库、在线目录和可自行导入的音源。目录能搜索不等于歌曲能播放，在线取流仍需兼容的洛雪脚本。
           </p>
         </div>
 
@@ -363,6 +354,21 @@ const featureIcons: Record<string, string> = {
             </div>
           ))}
         </div>
+
+        <div class="first-listen reveal">
+          <h3>安装之后，先选一条听歌路径</h3>
+          <div class="first-listen-grid">
+            <div>
+              <h4>本地听歌：不需要音源</h4>
+              <p>在「本地音乐」导入 MP3、M4A 或 FLAC，也可以先连播内置《晨光》《暮色》样曲，独立检查播放与音效。</p>
+            </div>
+            <div>
+              <h4>在线听歌：先导入可信音源</h4>
+              <p>在「洛雪音源」从文件或 HTTPS 直链导入兼容 .js，再搜索歌曲播放。推荐内容需本人网易云授权；电台不需要洛雪音源。</p>
+            </div>
+          </div>
+          <p class="first-listen-note">请仅导入可信脚本、下载获准保存的内容。Apple 账号与平台凭据无需交给项目或交流群；侧载安装、锁屏连播和外部音源可用性请以你的设备实测为准。</p>
+        </div>
       </div>
     </section>
 
@@ -376,7 +382,7 @@ const featureIcons: Record<string, string> = {
             <span class="eyebrow">全端生态互联</span>
             <h2>探索安禾播放器<br />其他平台版本</h2>
             <p>
-              同一份 WebDAV 备份即可在 iPhone、Android 手机与 Windows 桌面端之间同步歌单和收藏，随时随地接力听歌。
+              使用自己的 HTTPS WebDAV 服务，在 iPhone、Android 与 Windows 之间合并歌单和受支持的收藏。音频文件、下载副本与播放进度不参与同步。
             </p>
           </div>
           <div class="series-cards">
@@ -440,7 +446,6 @@ const featureIcons: Record<string, string> = {
       const statusEl = document.getElementById("ios-api-status");
       const versionEl = document.getElementById("ios-hero-version");
       const heroMirrorBtn = document.getElementById("ios-hero-download-btn") as HTMLAnchorElement | null;
-      const heroOfficialBtn = document.getElementById("ios-hero-official-btn") as HTMLAnchorElement | null;
       const cardMirrorBtn = document.getElementById("ios-card-mirror-btn") as HTMLAnchorElement | null;
       const cardOfficialBtn = document.getElementById("ios-card-official-btn") as HTMLAnchorElement | null;
       const sizeEl = document.getElementById("ios-asset-size");
@@ -451,12 +456,12 @@ const featureIcons: Record<string, string> = {
         if (!res.ok) return;
         const data = await res.json();
         const tag = (data.tag_name || "").trim();
-        if (!tag) return;
+        if (!tag || data.draft || data.prerelease) return;
 
         const ipaAsset = Array.isArray(data.assets)
-          ? data.assets.find((a: any) => typeof a.name === "string" && a.name.endsWith(".ipa")) || data.assets[0]
+          ? data.assets.find((a: any) => typeof a.name === "string" && a.name.endsWith(".ipa") && a.state === "uploaded")
           : null;
-        if (!ipaAsset) return;
+        if (!ipaAsset || typeof ipaAsset.browser_download_url !== "string") return;
 
         const downloadUrl = ipaAsset.browser_download_url;
         const mirrorUrl = getMirrorUrl(downloadUrl);
@@ -471,7 +476,6 @@ const featureIcons: Record<string, string> = {
           const span = heroMirrorBtn.querySelector("span");
           if (span) span.textContent = `国内高速下载 IPA (${tag})`;
         }
-        if (heroOfficialBtn) heroOfficialBtn.href = downloadUrl;
         if (cardMirrorBtn) cardMirrorBtn.href = mirrorUrl;
         if (cardOfficialBtn) cardOfficialBtn.href = downloadUrl;
 
@@ -510,6 +514,30 @@ const featureIcons: Record<string, string> = {
     align-items: center;
     gap: 52px;
   }
+
+  .hero-content, .hero-visual { min-width: 0; }
+
+  .hero-screens {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 16px 0 24px;
+  }
+
+  .hero-screen {
+    padding: 7px;
+    border: 1px solid var(--hairline);
+    border-radius: 28px;
+    background: var(--canvas);
+    box-shadow: var(--shadow-hover);
+    overflow: hidden;
+  }
+
+  .hero-screen-search { width: 200px; margin-top: 42px; }
+  .hero-screen-player { width: 230px; }
+  .hero-screen :global(img) { width: 100%; height: auto; border-radius: 21px; }
+  .hero-screen-note { font-size: 0.78rem; text-align: center; opacity: 0.65; margin-bottom: 18px; }
 
   .status-pill-row {
     display: flex;
@@ -596,79 +624,7 @@ const featureIcons: Record<string, string> = {
     height: 16px;
   }
 
-  /* 右侧内测卡片 */
-  .beta-card {
-    background: var(--canvas);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-lg);
-    padding: 30px;
-    box-shadow: var(--shadow-lg);
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .beta-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .beta-app-id {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .beta-app-id img {
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .beta-app-id h3 {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  .beta-app-id span {
-    font-size: 0.84rem;
-    color: var(--ink);
-    opacity: 0.6;
-  }
-
-  .beta-tag {
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--block-coral);
-    color: var(--ink);
-    font-size: 0.74rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .beta-notice {
-    padding: 16px 18px;
-    border-radius: var(--radius-md);
-    background: var(--surface-soft);
-    border: 1px solid var(--hairline-soft);
-  }
-
-  .beta-notice h4 {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 6px;
-    color: var(--ink);
-  }
-
-  .beta-notice p {
-    font-size: 0.9rem;
-    line-height: 1.6;
-    color: var(--ink);
-    opacity: 0.72;
-  }
-
+  /* 内测交流入口 */
   .beta-qq-box {
     display: flex;
     align-items: center;
@@ -699,24 +655,6 @@ const featureIcons: Record<string, string> = {
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--ink);
-  }
-
-  .beta-checklist {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 0.88rem;
-    color: var(--ink);
-    opacity: 0.78;
-  }
-
-  .beta-checklist code {
-    font-family: var(--font-mono);
-    font-size: 0.88em;
-    background: var(--surface-soft);
-    padding: 1px 5px;
-    border-radius: var(--radius-xs);
   }
 
   /* 下载卡片 */
@@ -808,6 +746,7 @@ const featureIcons: Record<string, string> = {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
     font-size: 1.08rem;
     font-weight: 600;
     color: var(--ink);
@@ -1013,6 +952,13 @@ const featureIcons: Record<string, string> = {
     font-weight: 320;
   }
 
+  .first-listen { margin-top: 28px; padding: 28px 30px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--block-cream); }
+  .first-listen h3 { font-size: 1.2rem; margin-bottom: 18px; }
+  .first-listen-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  .first-listen h4 { font-size: 1rem; margin-bottom: 8px; }
+  .first-listen p { font-size: 0.9rem; line-height: 1.7; }
+  .first-listen-note { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, 0.1); opacity: 0.72; }
+
   /* 系列矩阵互联 */
   .series-box {
     display: grid;
@@ -1095,6 +1041,7 @@ const featureIcons: Record<string, string> = {
       grid-template-columns: 1fr;
       gap: 36px;
     }
+    .hero-visual { width: 100%; max-width: 480px; margin-inline: auto; }
     .hero-content {
       text-align: center;
     }
@@ -1119,9 +1066,6 @@ const featureIcons: Record<string, string> = {
     .series-cards {
       grid-template-columns: 1fr;
     }
-    .beta-card {
-      padding: 22px 18px;
-    }
     .beta-qq-box {
       flex-direction: column;
       align-items: flex-start;
@@ -1140,5 +1084,12 @@ const featureIcons: Record<string, string> = {
     .asset-actions .btn {
       width: 100%;
     }
+    .hero-screens { gap: 12px; }
+    .hero-screen-search { width: 43%; }
+    .hero-screen-player { width: 49%; }
+    .hero-screen { padding: 5px; border-radius: 22px; }
+    .hero-screen :global(img) { border-radius: 17px; }
+    .first-listen { padding: 24px 20px; }
+    .first-listen-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   }
 </style>
