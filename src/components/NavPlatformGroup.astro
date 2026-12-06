@@ -1,0 +1,131 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  active: boolean;
+  options: readonly { label: string; href: string; badge?: string }[];
+}
+
+const { id, label, active, options } = Astro.props;
+const primary = options[0];
+---
+
+<div class:list={["platform-nav", { "is-active": active }]} data-platform-nav>
+  <a class="platform-nav__default" href={primary.href} aria-label={`${label}：${primary.label}（默认）`}>
+    {label}
+  </a>
+  <details class="platform-nav__disclosure">
+    <summary class="platform-nav__toggle" aria-label={`选择${label}平台`} aria-controls={id}>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </summary>
+    <ul class="platform-nav__options" id={id}>
+      {options.map((option, index) => (
+        <li>
+          <a class="platform-nav__option" href={option.href}>
+            {option.label}
+            {index === 0 && <span class="platform-nav__badge">默认</span>}
+            {option.badge && <span class="platform-nav__badge platform-nav__badge--beta">{option.badge}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+</div>
+
+<style>
+  .platform-nav {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .platform-nav.is-active {
+    background: var(--canvas);
+    box-shadow: var(--shadow-sm);
+    font-weight: 600;
+  }
+
+  .platform-nav__default,
+  .platform-nav__toggle {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+  }
+
+  .platform-nav__default {
+    padding: 6px 8px 6px 14px;
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  }
+
+  .platform-nav__toggle {
+    justify-content: center;
+    width: 32px;
+    border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .platform-nav__toggle::-webkit-details-marker { display: none; }
+  .platform-nav__toggle svg { width: 16px; height: 16px; }
+  .platform-nav__disclosure[open] svg { transform: rotate(180deg); }
+
+  .platform-nav__default:hover,
+  .platform-nav__toggle:hover,
+  .platform-nav__option:hover { background: var(--surface-soft); }
+
+  .platform-nav__options {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 2;
+    min-width: 168px;
+    padding: 5px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--canvas);
+    box-shadow: var(--shadow-lg);
+    list-style: none;
+  }
+
+  .platform-nav__option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 7px 9px;
+    border-radius: var(--radius-md);
+  }
+
+  .platform-nav__badge {
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-soft);
+    font-size: 0.73rem;
+    font-weight: 500;
+  }
+
+  .platform-nav__badge--beta { background: var(--block-cream); }
+
+  @media (max-width: 960px) {
+    .platform-nav {
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-soft);
+      border-radius: var(--radius-md);
+    }
+
+    .platform-nav.is-active { border-color: var(--ink); }
+    .platform-nav__default { flex: 1; border-radius: var(--radius-md) 0 0 var(--radius-md); }
+    .platform-nav__toggle { width: 44px; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+    .platform-nav__default,
+    .platform-nav__toggle { min-height: 42px; }
+    .platform-nav__options { left: auto; right: 0; min-width: min(168px, calc(100vw - 44px)); }
+    .platform-nav:first-child .platform-nav__options { left: 0; right: auto; }
+  }
+</style>

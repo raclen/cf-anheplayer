@@ -1,6 +1,7 @@
 ---
-import { PLATFORMS, EXTRA_DESKTOP_PACKAGES, OS_GROUP, RELEASES_LATEST_URL, QQ_GROUP, type IconKey } from "@/data/platforms";
+import { PLATFORMS, OS_GROUP, RELEASES_LATEST_URL, QQ_GROUP, type IconKey } from "@/data/platforms";
 import { getPcRelease, getIosRelease, getMirrorUrl, fmtSize } from "@/data/releases";
+import DesktopBeta from "./DesktopBeta.astro";
 
 const pc = getPcRelease();
 const ios = getIosRelease();
@@ -43,31 +44,6 @@ const platformData = PLATFORMS.map((p) => {
       <p class="section-desc">
         按操作系统和芯片选择安装包。国内用户推荐使用「国内高速下载」。
       </p>
-    </div>
-
-    <div class="os-assets" aria-label="Linux 与 macOS 安装包">
-      {EXTRA_DESKTOP_PACKAGES.map((p) => {
-        const asset = pc.assets.find((a) => a.name.endsWith(p.suffix));
-        return (
-          <div data-desktop-package={p.id} hidden={!asset}>
-            <div class="asset-card">
-              <div class="asset-info">
-                <div class="asset-label-row">
-                  <span class="asset-label">{p.label}</span>
-                  <span class="asset-size" data-size>{fmtSize(asset?.size)}</span>
-                </div>
-                <span class="asset-note">{p.note}</span>
-                <span class="asset-filename" data-filename>{asset?.name}</span>
-              </div>
-              <div class="asset-actions">
-                <a class="btn btn-primary btn-sm btn-mirror" data-mirror-btn href={asset && getMirrorUrl(asset.downloadUrl)}>
-                  国内高速下载
-                </a>
-              </div>
-            </div>
-          </div>
-        );
-      })}
     </div>
 
     <div class="os-group reveal">
@@ -131,6 +107,8 @@ const platformData = PLATFORMS.map((p) => {
       </div>
     </div>
 
+    <DesktopBeta />
+
     <div class="other-platforms-bar reveal">
       <div class="other-platforms-info">
         <span class="other-platforms-badge">iOS 端 · 正在开发中</span>
@@ -156,7 +134,7 @@ const platformData = PLATFORMS.map((p) => {
 </section>
 
 <script>
-  import { PLATFORMS, EXTRA_DESKTOP_PACKAGES, LATEST_API } from "@/data/platforms";
+  import { PLATFORMS, LATEST_API } from "@/data/platforms";
   import { getMirrorUrl, fmtSize } from "@/data/releases";
 
   // 后台尝试静默检测 GitHub API 是否有更新的 Release
@@ -189,21 +167,6 @@ const platformData = PLATFORMS.map((p) => {
           if (sizeSpan) sizeSpan.textContent = fmtSize(asset.size || 0);
           if (filenameSpan && asset.name) filenameSpan.textContent = asset.name;
         }
-      }
-
-      for (const p of EXTRA_DESKTOP_PACKAGES) {
-        const asset = assets.find((a: { name?: string }) => a.name?.endsWith(p.suffix));
-        const card = document.querySelector<HTMLElement>(`[data-desktop-package="${p.id}"]`);
-        if (!card) continue;
-        card.hidden = !asset;
-        if (!asset) continue;
-
-        const mirrorBtn = card.querySelector<HTMLAnchorElement>("[data-mirror-btn]");
-        const sizeSpan = card.querySelector<HTMLElement>("[data-size]");
-        const filenameSpan = card.querySelector<HTMLElement>("[data-filename]");
-        if (mirrorBtn) mirrorBtn.href = getMirrorUrl(asset.browser_download_url);
-        if (sizeSpan) sizeSpan.textContent = fmtSize(asset.size);
-        if (filenameSpan) filenameSpan.textContent = asset.name;
       }
 
       // 如果有推荐包，刷新 Hero 按钮

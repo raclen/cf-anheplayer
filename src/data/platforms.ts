@@ -58,16 +58,33 @@ export const PLATFORMS: PlatformAsset[] = [
   },
 ];
 
-// 没有对应发布资产时不展示，避免把当前 Windows 版本拼成不存在的安装包。
-export const EXTRA_DESKTOP_PACKAGES = [
-  { id: "linux-deb", label: "Ubuntu 24.04", note: "x64 · .deb 安装包", suffix: "_amd64.deb" },
+// 内测使用独立发布标签，不能从 Windows 的 /releases/latest 推算下载链接。
+export const DESKTOP_BETA_TAG = "desktop-beta-20261206";
+export const DESKTOP_BETA_PUBLISHED = "2026-12-06";
+export const DESKTOP_BETA_PACKAGES = [
   {
-    id: "mac-dmg",
-    label: "macOS 14 或更新版本",
-    note: "Apple Silicon · .dmg · 未做 Developer ID 签名和 Apple 公证",
-    suffix: "_aarch64.dmg",
+    id: "desktop-linux",
+    label: "Linux",
+    requirement: "Ubuntu 24.04 · x64（amd64）",
+    filename: "AnhePlayer_1.0.62_amd64.deb",
+    size: 10802602,
+    sha256: "cc940ffee0ef2e4d814cb8a2064672c0b8e140d34bda206d71337fd5f6e6",
+    install: "用系统的软件安装器打开 .deb，或在下载目录用 apt 安装。Wayland 下歌词以普通窗口显示，不支持固定位置、置顶或鼠标穿透。",
+  },
+  {
+    id: "desktop-macos",
+    label: "macOS",
+    requirement: "macOS 14+ · Apple Silicon（M 系列）",
+    filename: "AnhePlayer_1.0.62_aarch64.dmg",
+    size: 11292426,
+    sha256: "647a5fc9f20d90cb78600f305e805bfed4348dafa9f6a2eadc2cb758732269c3",
+    install: "打开 .dmg，将 AnhePlayer 拖入「应用程序」。未做 Developer ID 签名或 Apple 公证，仅带 ad-hoc 签名；首次打开可能收到系统提示。不支持 Intel Mac。",
   },
 ] as const;
+
+export function desktopBetaAssetUrl(filename: string): string {
+  return `${RELEASES_URL}/download/${DESKTOP_BETA_TAG}/${encodeURIComponent(filename)}`;
+}
 
 /** 构造某安装包在指定版本下的兜底直链（API 失败时使用）。 */
 export function fallbackUrl(p: PlatformAsset, version = FALLBACK_VERSION): string {

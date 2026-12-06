@@ -3,6 +3,7 @@ import { GITHUB_REPO_URL as PC_GITHUB_URL, QQ_GROUP } from "@/data/platforms";
 import { MOBILE_REPO_URL } from "@/data/mobile";
 import { IOS_REPO_URL } from "@/data/ios";
 import { DOWNLOADER_REPO_URL } from "@/data/downloader";
+import NavPlatformGroup from "./NavPlatformGroup.astro";
 
 export interface Props {
   current?: "pc" | "mobile" | "ios" | "downloader" | "sources";
@@ -22,14 +23,31 @@ const {
         : PC_GITHUB_URL,
 } = Astro.props;
 
-// 移动端 / iOS 页面回桌面版需要带上 ?desktop=1，否则首页会把手机用户又送回对应移动页；
-// PC 首页本身保留根路径，有利 canonical 与内部链接一致性
-const pcHomeHref = current === "mobile" || current === "ios" ? "/?desktop=1" : "/";
+// 导航栏内显式选择桌面版时跳过移动设备自动跳转；直接访问首页的行为不变。
+const desktopHome = "/?desktop=1";
+const platformGroups = [
+  {
+    key: "desktop",
+    label: "桌面版",
+    active: current === "pc",
+    options: [
+      { href: desktopHome, label: "Windows" },
+      { href: `${desktopHome}#desktop-linux`, label: "Linux", badge: "内测" },
+      { href: `${desktopHome}#desktop-macos`, label: "macOS", badge: "内测" },
+    ],
+  },
+  {
+    key: "mobile",
+    label: "移动端",
+    active: current === "mobile" || current === "ios",
+    options: [
+      { href: "/mobile/", label: "Android" },
+      { href: "/ios/", label: "iOS", badge: "内测" },
+    ],
+  },
+];
 
 const productLinks = [
-  { href: pcHomeHref, key: "pc", label: "PC 桌面端" },
-  { href: "/mobile/", key: "mobile", label: "Android 端" },
-  { href: "/ios/", key: "ios", label: "iOS 端" },
   { href: "/downloader/", key: "downloader", label: "音乐下载器" },
   { href: "/sources/", key: "sources", label: "音源状态" },
 ];
@@ -89,6 +107,7 @@ const badgeText =
     </a>
 
     <nav class="nav-links" aria-label="系列产品导航">
+      {platformGroups.map(({ key, ...group }) => <NavPlatformGroup id={`nav-${key}-platforms`} {...group} />)}
       {productLinks.map((p) => (
         <a
           href={p.href}
@@ -149,6 +168,7 @@ const badgeText =
     <div class="nav-mobile-section">
       <span class="nav-mobile-heading">安禾播放器系列</span>
       <div class="nav-mobile-grid">
+        {platformGroups.map(({ key, ...group }) => <NavPlatformGroup id={`nav-handset-${key}-platforms`} {...group} />)}
         {productLinks.map((p) => (
           <a
             href={p.href}
@@ -185,6 +205,39 @@ const badgeText =
   const nav = document.getElementById("nav");
   const toggle = document.getElementById("nav-toggle");
   const mobile = document.getElementById("nav-mobile");
+  const platformGroups = Array.from(nav?.querySelectorAll<HTMLElement>("[data-platform-nav]") ?? []);
+  const closePlatformGroups = () => {
+    for (const group of platformGroups) {
+      const menu = group.querySelector("details");
+      if (menu) menu.open = false;
+    }
+  };
+
+  // 同一时间只展开所在入口；点击菜单以外和按 Escape 均可关闭。
+  for (const group of platformGroups) {
+    const menu = group.querySelector("details");
+    const arrow = menu?.querySelector("summary");
+    menu?.addEventListener("toggle", () => {
+      if (!menu.open) return;
+      for (const other of platformGroups) {
+        const otherMenu = other !== group && other.querySelector("details");
+        if (otherMenu) otherMenu.open = false;
+      }
+    });
+    menu?.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      event.preventDefault();
+      menu.open = false;
+      arrow?.focus();
+    });
+    menu?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closePlatformGroups));
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Node)) return;
+    const target = event.target;
+    if (!platformGroups.some((group) => group.contains(target))) closePlatformGroups();
+  });
 
   const onScroll = () => {
     if (!nav) return;
@@ -195,6 +248,7 @@ const badgeText =
 
   const closeMenu = () => {
     if (!toggle || !mobile) return;
+    closePlatformGroups();
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-label", "打开菜单");
     mobile.hidden = true;

@@ -1,0 +1,121 @@
+---
+import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
+import { fmtSize, getMirrorUrl } from "@/data/releases";
+---
+
+<section class="desktop-beta" id="desktop-beta" aria-labelledby="desktop-beta-title">
+  <div class="desktop-beta__heading">
+    <p class="desktop-beta__eyebrow">桌面内测 <span aria-hidden="true">/</span> <time datetime={DESKTOP_BETA_PUBLISHED}>{DESKTOP_BETA_PUBLISHED}</time></p>
+    <h3 id="desktop-beta-title">Linux 与 macOS 内测</h3>
+    <p>已通过安装包启动验证，实际播放和系统功能仍在收集反馈。内测版需手动安装，不影响 Windows 正式版，也不会通过应用内更新推送。</p>
+  </div>
+
+  <div class="desktop-beta__grid">
+    {DESKTOP_BETA_PACKAGES.map((platform) => (
+      <article class="desktop-beta__platform" id={platform.id} aria-labelledby={`${platform.id}-title`}>
+        <div class="desktop-beta__platform-heading">
+          <h4 id={`${platform.id}-title`}>{platform.label}</h4>
+          <span>{fmtSize(platform.size)}</span>
+        </div>
+        <p class="desktop-beta__requirement">{platform.requirement}</p>
+        <p class="desktop-beta__install">{platform.install}</p>
+        {platform.id === "desktop-linux" && <code class="desktop-beta__command">sudo apt install ./{platform.filename}</code>}
+        <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(desktopBetaAssetUrl(platform.filename))}>
+          下载 {platform.label} 内测包
+        </a>
+        <details class="desktop-beta__checksum">
+          <summary>查看文件名和 SHA-256</summary>
+          <code>{platform.filename}</code>
+          <code>{platform.sha256}</code>
+        </details>
+      </article>
+    ))}
+  </div>
+  <p class="desktop-beta__feedback">体验中遇到问题，可在 QQ 群 <strong>{QQ_GROUP}</strong> 反馈，并附上系统版本与复现步骤。</p>
+</section>
+
+<style>
+  .desktop-beta {
+    max-width: 860px;
+    margin: 28px auto 0;
+    padding: clamp(18px, 4vw, 28px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-xl);
+    background: var(--block-cream);
+  }
+
+  .desktop-beta__heading {
+    display: grid;
+    gap: 8px;
+  }
+
+  .desktop-beta__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .desktop-beta__heading h3 { font-size: clamp(1.4rem, 3vw, 1.9rem); }
+
+  .desktop-beta__heading > p:last-child,
+  .desktop-beta__feedback {
+    font-size: 0.9rem;
+    opacity: 0.78;
+  }
+
+  .desktop-beta__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-block: 18px;
+  }
+
+  .desktop-beta__platform {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: clamp(16px, 3vw, 22px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--canvas);
+  }
+
+  .desktop-beta__platform:target { border-color: var(--ink); }
+
+  .desktop-beta__platform-heading {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .desktop-beta__platform-heading h4 { font-size: 1.18rem; }
+
+  .desktop-beta__platform-heading span,
+  .desktop-beta__requirement,
+  .desktop-beta__checksum { font-size: 0.83rem; }
+
+  .desktop-beta__requirement { font-weight: 600; }
+  .desktop-beta__install { font-size: 0.9rem; }
+
+  .desktop-beta__command {
+    padding: 4px 7px;
+    border-radius: var(--radius-xs);
+    background: var(--surface-soft);
+  }
+
+  .desktop-beta__download { margin-top: auto; }
+  .desktop-beta__checksum { width: 100%; }
+  .desktop-beta__checksum summary { cursor: pointer; }
+  .desktop-beta__checksum code { display: block; }
+  .desktop-beta__platform code { font-size: 0.76rem; overflow-wrap: anywhere; }
+
+  @media (max-width: 660px) {
+    .desktop-beta__grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
