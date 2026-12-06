@@ -1,17 +1,28 @@
 # cf-anheplayer
 
-AnhePlayer 全系列官方宣传与下载门户，从 `zone` 主站拆分出来，独立部署在 Cloudflare Pages。
+AnhePlayer 系列的[官方网站](https://anhe-player.loc.cc)，提供客户端介绍、安装包下载和洛雪音源可用性监测，独立部署在 Cloudflare Pages。
 
-- 线上地址：`https://anhe-player.loc.cc`
-- 主站：`https://raclen.top`
+主站：[raclen.top](https://raclen.top)。
 
-门户涵盖安禾播放器系列三大产品与音源可用性监测中心：
-1. **PC 桌面端**（`/`）：基于 Tauri v2 + React 的跨平台轻量无损音乐播放器。
-2. **移动端**（`/mobile`）：基于 Android Compose + Media3 的高颜值 Material 3 随身听，内置 QuickJS 洛雪音源沙箱与 10 档 AutoEQ。
-3. **风宝音乐下载器**（`/downloader`）：Go 1.26 + 原生 WebView2 单文件 9.3MB 极轻下载器，多源聚合检索，下载自动生成内嵌 500px 封面与滚动歌词的规范 MP3。
-4. **洛雪音源状态监测**（`/sources`）：GitHub Actions 每 4 小时自动化测试所有自定义音源拉流健康度。
+## 站点入口与系统要求
 
-所有产品的下载版本与文件大小均在浏览器端实时从 GitHub Releases API 动态获取，API 限流时自动平滑回退到构建期缓存。各页 Hero 处的「累计下载次数」由构建期脚本汇总**全部历史版本**的安装包下载量写入 `src/data/releases-cache.json`，并由 GitHub Actions 每 4 小时带着 token 自动刷新提交，避免匿名 API 限流导致数字停在旧值。
+| 页面 | 系统要求与下载说明 |
+| --- | --- |
+| [Windows 桌面端](https://anhe-player.loc.cc/?desktop=1#download) | Windows 10 / 11 x64 正式版，提供 `.exe` 和 `.msi`。 |
+| [Linux 桌面内测](https://anhe-player.loc.cc/?desktop=1#desktop-linux) | Ubuntu 24.04 x64（amd64），提供 `.deb`。Wayland 下桌面歌词以普通窗口显示，不支持固定位置、置顶或鼠标穿透。 |
+| [macOS 桌面内测](https://anhe-player.loc.cc/?desktop=1#desktop-macos) | macOS 14+、Apple Silicon，提供 `.dmg`。不支持 Intel Mac；安装包只有 ad-hoc 签名，未经 Apple 公证。 |
+| [Android 移动端](https://anhe-player.loc.cc/mobile/) | Android 7.0+，提供 `arm64-v8a` 和 `armeabi-v7a` 的 APK。 |
+| [iOS 介绍与内测](https://anhe-player.loc.cc/ios/) | iOS 16+，提供界面截图、未签名 IPA 和侧载指引。未上架 App Store，需通过 Windows 或 Mac 签名侧载，不能用 Safari 直接安装。 |
+| [风宝音乐下载器](https://anhe-player.loc.cc/downloader/) | Windows 10 / 11，提供单文件 `.exe`，支持多源检索和带封面、歌词的 MP3 导出。 |
+| [洛雪音源状态](https://anhe-player.loc.cc/sources/) | 查看定时检测结果，复制或下载音源脚本。 |
+
+Linux 和 macOS 内测包通过独立的预发布版本提供，需要手动安装，不会通过 Windows 正式版的应用内更新推送。当前发布版本、文件大小和 SHA-256（桌面内测）请以对应下载页为准。
+
+## 下载统计
+
+- Windows、Android、iOS 和下载器的下载信息在构建时从 GitHub Releases 获取；浏览器会尝试同步最新版本和安装包，API 不可用时保留静态页面上的信息。Linux 和 macOS 内测包按独立发布标签展示，不使用 Windows 最新正式版的数据。
+- 产品页首屏显示各版本安装包的累计次数。桌面端累计值包含 Windows 和桌面内测包，iOS 首屏与下载区均显示 IPA 累计次数。Linux 和 macOS 卡片则分别显示**当前内测安装包**的次数，不是历代内测包总和。
+- 次数以 GitHub Release 的 `download_count` 为准，不代表独立用户数或安装量，不计入 `.sig`、`latest.json` 等更新器附属文件。数据由构建期同步及 GitHub Actions 定时任务更新，不是实时计数。
 
 ## 技术栈
 
@@ -21,7 +32,7 @@ AnhePlayer 全系列官方宣传与下载门户，从 `zone` 主站拆分出来�
 
 ## 本地开发
 
-环境要求：Node.js 22+、pnpm 9+。
+环境要求：Node.js 22.12+、pnpm。
 
 ```bash
 pnpm install
@@ -44,7 +55,7 @@ pnpm preview   # 预览构建产物
 - `scripts/check-sources.mjs` 在模拟的洛雪运行环境中加载音源，对每个平台请求固定测试歌曲的播放地址，并读取音频字节校验真实拉流；对拒绝 Range 的网关回退普通 GET，不会关闭拉流校验。
 - 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
-- 每条音源卡片右侧的复制按钮：在线音源复制 `sources/remote.json` 里的原始链接，本地音源复制 GitHub raw 链接（需仓库公开且已推送），可直接粘贴到洛雪音源导入框。
+- 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
 - GitHub Actions（`.github/workflows/check-sources.yml`）每 4 小时执行一次并自动提交结果，Cloudflare Pages 随之重新构建。
 
 ```bash
@@ -89,7 +100,7 @@ node --test scripts/lib/lx-sandbox.test.mjs scripts/check-sources.test.mjs
 - Build command：`pnpm build`
 - Output directory：`dist`
 - Root directory：`/`
-- Node version：`22`
+- Node version：`22`（至少 22.12）
 
 部署完成后，在项目的 **Custom domains** 中添加 `anhe-player.loc.cc`，并按提示配置 DNS。
 
@@ -101,7 +112,7 @@ cf-anheplayer/
 ├── public/
 │   ├── logo.png            站点图标（apple-touch-icon.png 供 iOS 主屏使用）
 │   ├── og-image.png        站点通用社交分享图（1200×630，由 scripts/generate-og.mjs 生成）
-│   ├── og/                 各产品页专属分享图（pc / mobile / downloader / sources）
+│   ├── og/                 产品页与音源状态页的分享图
 │   ├── promo/              社区推广文的固定外链截图与正文（勿改文件名）
 │   ├── robots.txt
 │   └── sources-status.json 音源检测结果（供外部读取）
@@ -109,16 +120,17 @@ cf-anheplayer/
 │   ├── check-sources.mjs   音源可用性检测
 │   ├── sync-sources.mjs    从本地目录同步音源
 │   ├── generate-og.mjs     生成社交分享图与 apple-touch-icon
-│   └── lib/lx-sandbox.mjs  洛雪运行环境模拟
+│   └── lib/                构建数据准备与洛雪运行环境模拟
 ├── sources/                洛雪自定义音源（优质 / 一般 / remote.json 在线清单）
 ├── src/
-│   ├── assets/screenshots/ 界面截图（PC / 移动端 / 下载器，构建时由 Astro 优化）
+│   ├── assets/screenshots/ 界面截图（桌面端、Android、iOS、下载器）
 │   ├── components/         页面区块组件（Nav, Hero, Features, FamilySection, Footer 等）
-│   ├── data/               功能列表、安装包元数据（platforms, mobile, downloader）与检测结果
+│   ├── data/               功能列表、安装包配置、Release 缓存与音源检测结果
 │   ├── layouts/            页面骨架与 meta 标签
 │   ├── pages/
-│   │   ├── index.astro      PC 桌面端宣传与下载页
-│   │   ├── mobile.astro     移动端宣传与下载页
+│   │   ├── index.astro      Windows 正式版、Linux / macOS 内测下载页
+│   │   ├── mobile.astro     Android 介绍与下载页
+│   │   ├── ios.astro        iOS 介绍、IPA 下载与侧载指引
 │   │   ├── downloader.astro 风宝音乐下载器宣传与下载页
 │   │   ├── sources.astro    音源状态页
 │   │   ├── llms.txt.ts      AI 站点索引（llms.txt 规范）
@@ -132,17 +144,17 @@ cf-anheplayer/
 
 ## 维护提示
 
-- 新增或调整 PC 安装包：改 `src/data/platforms.ts` 的 `PLATFORMS` 与 `FALLBACK_VERSION`。
-- 新增或调整移动端配置：改 `src/data/mobile.ts` 的版本、特性与直链。
-- 新增或调整下载器配置：改 `src/data/downloader.ts` 的版本、特性与直链。
+- 调整 Windows 安装包匹配或兜底版本：改 `src/data/platforms.ts` 的 `PLATFORMS` 与 `FALLBACK_VERSION`。
+- 更新 Linux / macOS 内测：在 `src/data/platforms.ts` 同步更新 `DESKTOP_BETA_TAG`、`DESKTOP_BETA_PUBLISHED` 与 `DESKTOP_BETA_PACKAGES`（文件名、大小、SHA-256 和系统要求），统计按标签与文件名匹配。
+- 调整 Android、iOS 或下载器的兜底下载配置与功能列表：分别改 `src/data/mobile.ts`、`src/data/ios.ts`、`src/data/downloader.ts`。
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 更新音源：把新文件放进 `sources/优质` 或 `sources/一般`，然后执行 `pnpm sources:check`；也可用 `scripts/sync-sources.mjs` 从本地目录整体同步。
 - 新增在线音源：在 `sources/remote.json` 里追加 `{ id, title, url, mirror }` 条目即可，无需下载脚本。
-- 下载统计：`pnpm releases:sync` 会拉取各产品仓库的 Release，把安装包（不含 `.sig`、`latest.json` 等更新器附属文件）的历史下载量汇总进 `src/data/releases-cache.json`；Linux 和 macOS 内测卡片按 `desktop-beta-*` 标签及文件名显示对应安装包的下载量。数字以 GitHub Release 记录为准。构建与开发启动时也会自动同步；GitHub Actions 已注入 `GITHUB_TOKEN`，Cloudflare Pages 可配置 `GITHUB_TOKEN` / `GH_TOKEN` 以减少限流。
+- 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；GitHub Actions 每 4 小时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
 - 站点域名变化时，同步修改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 地址。
 - 改分享图文案或配色：改 `scripts/generate-og.mjs` 的 `PAGES` 后运行 `node scripts/generate-og.mjs`，产物直接落在 `public/og/` 与 `public/og-image.png`。
-- 主动推送收录（IndexNow）：`pnpm seo:ping` 会把首页与三个产品页提交给 Bing / Yandex 等引擎；`public/<key>.txt` 是所有权校验文件，改名时需同步改 `scripts/ping-indexnow.mjs` 的 `KEY`。
+- 主动推送收录（IndexNow）：`pnpm seo:ping` 会提交首页、Android、iOS、下载器和音源状态页；`public/<key>.txt` 是所有权校验文件，改名时需同步改 `scripts/ping-indexnow.mjs` 的 `KEY`。
 - AI 检索：`public/robots.txt` 显式允许 GPTBot / ClaudeBot / PerplexityBot / Google-Extended / Bytespider 等；`src/pages/llms.txt.ts` 与 `llms-full.txt.ts` 在构建时按数据生成站点索引与全文，问答文案统一维护在 `src/data/faq.ts`（页面可见区块、FAQPage 结构化数据、llms.txt 三处同源）。
 - 国内引擎（百度 / 搜狗 / 360）需要各自平台账号，首次上线后在站长后台手动提交 `https://anhe-player.loc.cc/sitemap-index.xml` 即可。
 - 社区推广文在 `public/promo/article.md`，配图在同目录。文件名就是外链路径（`https://anhe-player.cc.cd/promo/文件名`），改名会让已发出的帖子裂图。
