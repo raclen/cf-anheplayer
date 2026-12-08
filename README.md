@@ -16,11 +16,11 @@ AnhePlayer 系列的[官方网站](https://anhe-player.loc.cc)，提供客户端
 | [风宝音乐下载器](https://anhe-player.loc.cc/downloader/) | Windows 10 / 11，提供单文件 `.exe`，支持多源检索和带封面、歌词的 MP3 导出。 |
 | [洛雪音源状态](https://anhe-player.loc.cc/sources/) | 查看定时检测结果，复制或下载音源脚本。 |
 
-Linux 和 macOS 内测包通过独立的预发布版本提供，需要手动安装，不会通过 Windows 正式版的应用内更新推送。当前发布版本、文件大小和 SHA-256（桌面内测）请以对应下载页为准。
+Linux 和 macOS 软件仍为内测，首次安装请下载对应系统和架构的安装包。当前发布版本、文件大小和可用的 SHA-256 请以对应下载页为准。
 
 ## 下载统计
 
-- Windows、Android、iOS 和下载器的下载信息在构建时从 GitHub Releases 获取；浏览器会尝试同步最新版本和安装包，API 不可用时保留静态页面上的信息。Linux 和 macOS 内测包按独立发布标签展示，不使用 Windows 最新正式版的数据。
+- 各平台的下载信息在构建时从 GitHub Releases 获取；Windows、Android、iOS 和下载器页面也会尝试在浏览器里同步。Linux 和 macOS 分别选择版本号最高的已上传对应架构安装包，来源可以是正式发布标签或桌面内测标签；Windows 只选择正式版。
 - 产品页首屏显示各版本安装包的累计次数。桌面端累计值包含 Windows 和桌面内测包，iOS 首屏与下载区均显示 IPA 累计次数。Linux 和 macOS 卡片则分别显示**当前内测安装包**的次数，不是历代内测包总和。
 - 次数以 GitHub Release 的 `download_count` 为准，不代表独立用户数或安装量，不计入 `.sig`、`latest.json` 等更新器附属文件。数据由构建期同步及 GitHub Actions 定时任务更新，不是实时计数。
 
@@ -149,7 +149,7 @@ cf-anheplayer/
 ## 维护提示
 
 - 调整 Windows 安装包匹配或兜底版本：改 `src/data/platforms.ts` 的 `PLATFORMS` 与 `FALLBACK_VERSION`。
-- 更新 Linux / macOS 内测：在 `src/data/platforms.ts` 同步更新 `DESKTOP_BETA_TAG`、`DESKTOP_BETA_PUBLISHED` 与 `DESKTOP_BETA_PACKAGES`（文件名、大小、SHA-256 和系统要求），统计按标签与文件名匹配。
+- Linux / macOS 版本与文件信息由 `scripts/lib/prepare-releases.mjs` 自动同步；`src/data/platforms.ts` 保留系统要求、安装说明和无缓存时的旧内测包兜底。
 - 调整 Android、iOS 或下载器的兜底下载配置与功能列表：分别改 `src/data/mobile.ts`、`src/data/ios.ts`、`src/data/downloader.ts`。
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 手动检查上游音源：在 GitHub **Actions → 洛雪音源状态检测 → Run workflow** 选 `main`。本地仍可用 `scripts/sync-sources.mjs` 从目录导入，注意它的 `--clean` 会扫描整个 `sources/`，可能删除非上游管理的音源，不用于自动同步。

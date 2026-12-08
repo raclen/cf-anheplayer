@@ -18,9 +18,20 @@ export interface ReleaseItem {
   assets: ReleaseAsset[];
 }
 
+export interface DesktopBetaAsset extends Omit<ReleaseAsset, "downloadCount"> {
+  tag: string;
+  version: string;
+  publishedAt?: string;
+  downloadCount: number | null;
+  sha256: string | null;
+}
+
 export interface ReleasesData {
   updatedAt: string;
-  pc: ReleaseItem & { desktopBetaDownloads?: Record<string, Record<string, number>> };
+  pc: ReleaseItem & {
+    desktopBetaDownloads?: Record<string, Record<string, number>>;
+    desktopBetaAssets?: Partial<Record<"desktop-linux" | "desktop-macos", DesktopBetaAsset>>;
+  };
   mobile: ReleaseItem;
   downloader: ReleaseItem;
   ios?: ReleaseItem;
@@ -55,8 +66,8 @@ export function fmtSize(bytes?: number): string {
  */
 export function getPcRelease() {
   const item = releasesData.pc;
-  const setupAsset = item.assets.find((a) => a.name.includes("x64-setup.exe")) || item.assets[0];
-  const msiAsset = item.assets.find((a) => a.name.includes(".msi")) || item.assets[1];
+  const setupAsset = item.assets.find((a) => a.name === `AnhePlayer_${item.version}_x64-setup.exe`);
+  const msiAsset = item.assets.find((a) => a.name === `AnhePlayer_${item.version}_x64_en-US.msi`);
 
   return {
     ...item,

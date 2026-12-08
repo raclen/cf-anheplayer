@@ -14,6 +14,7 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { publicSourceError } from "./source-status-errors.mjs";
 
 // 转换产物与清单文件不对外提供
 const SKIP_DIRS = new Set(["转换"]);
@@ -66,7 +67,7 @@ const downloadRemoteSources = async (srcRoot, destRoot) => {
   try {
     list = JSON.parse(await fs.readFile(remoteFile, "utf8"));
   } catch (error) {
-    log.warn(`读取 remote.json 失败：${error?.message || error}`);
+    log.warn(publicSourceError(error, "读取音源清单"));
     return;
   }
   if (!Array.isArray(list) || list.length === 0) return;
@@ -83,7 +84,7 @@ const downloadRemoteSources = async (srcRoot, destRoot) => {
         saved = true;
         break;
       } catch (error) {
-        log.warn(`${item.id} 拉取失败（${url}）：${error?.message || error}`);
+        log.warn(publicSourceError(error, "在线音源下载"));
       }
     }
     if (!saved) log.warn(`${item.id} 所有地址均失败，页面将回退到在线链接`);

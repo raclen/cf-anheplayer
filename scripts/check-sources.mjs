@@ -16,6 +16,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { loadLxSourceCode, withTimeout, USER_AGENT } from './lib/lx-sandbox.mjs'
+import { publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -23,10 +24,10 @@ const ROOT = path.resolve(__dirname, '..')
 // 音源脚本内部可能抛出未处理的异步异常（例如上游域名解析失败），
 // 单个音源的异常不应终止整轮检测。
 process.on('unhandledRejection', (reason) => {
-  console.warn(`[警告] 未处理的异步异常：${trimError(reason)}`)
+  console.warn(`[警告] ${publicSourceError(reason, '音源异步操作')}`)
 })
 process.on('uncaughtException', (error) => {
-  console.warn(`[警告] 未捕获异常：${trimError(error)}`)
+  console.warn(`[警告] ${publicSourceError(error, '音源运行')}`)
 })
 
 const args = process.argv.slice(2)
@@ -195,12 +196,11 @@ export async function verifyAudioUrl(url) {
     const textError = /^(?:[\[{]|<!doctype|<html|<\?xml)/i.test(prefix.toString('utf8').trimStart())
     // 不只看 Content-Type：兼容误标 text/plain 的真实音频，同时排除伪装成音频的错误体。
     if (!audioMagic && (isNonAudioContentType(contentType) || textError)) {
-      return { ok: false, error: `拉流返回非音频内容（${contentType || '未知类型'}）` }
+      return { ok: false, error: '拉流返回非音频内容' }
     }
     return { ok: true, error: null }
   } catch (error) {
-    const detail = error.cause?.code || error.cause?.message || trimError(error)
-    return { ok: false, error: `拉流网络失败：${detail}` }
+    return { ok: false, error: publicSourceError(error, '拉流') }
   } finally {
     try {
       if (reader) await reader.cancel()
@@ -211,21 +211,6 @@ export async function verifyAudioUrl(url) {
   }
 }
 
-
-function urlHost(url) {
-  try {
-    const parsed = new URL(url)
-    const pathname = parsed.pathname.length > 1 ? parsed.pathname.slice(0, 48) : ''
-    return `${parsed.host}${pathname}${parsed.pathname.length > 48 ? '…' : ''}`
-  } catch {
-    return null
-  }
-}
-
-function trimError(error) {
-  const text = String((error && error.message) || error || '未知错误').replace(/\s+/g, ' ').trim()
-  return text.length > 240 ? `${text.slice(0, 240)}…` : text
-}
 
 async function testPlatform(handler, sourceKey, quality, timeout) {
   const candidates = TEST_SONGS[sourceKey]
@@ -262,9 +247,9 @@ async function testPlatform(handler, sourceKey, quality, timeout) {
         lastError = stream.error
         continue
       }
-      return { tested: true, ok: true, ms: totalMs, error: null, urlHost: urlHost(url) }
+      return { tested: true, ok: true, ms: totalMs, error: null, urlHost: null }
     } catch (error) {
-      lastError = trimError(error)
+      lastError = publicSourceError(error, '取流检测')
       totalMs += Date.now() - started
     }
   }
@@ -298,7 +283,7 @@ async function fetchRemoteSource(entry) {
       }
       return { code: text, url }
     } catch (error) {
-      lastError = trimError(error)
+      lastError = publicSourceError(error, '在线音源下载')
     }
   }
 
@@ -332,7 +317,7 @@ async function checkOne(job) {
       code = await fs.readFile(job.file, 'utf8')
     }
   } catch (error) {
-    downloadError = trimError(error)
+    downloadError = publicSourceError(error, isRemote ? '在线音源下载' : '读取音源文件')
   }
 
   const meta = code ? parseMeta(code) : {}
@@ -370,11 +355,11 @@ async function checkOne(job) {
   try {
     loaded = await loadLxSourceCode(code, sourceUrl || job.file, { initTimeout: INIT_TIMEOUT })
   } catch (error) {
-    loaded = { initOk: false, initError: trimError(error), inited: null, requestHandler: null }
+    loaded = { initOk: false, initError: publicSourceError(error, '初始化'), inited: null, requestHandler: null }
   }
 
   record.initOk = loaded.initOk
-  record.initError = loaded.initError ? trimError(loaded.initError) : null
+  record.initError = loaded.initError ? publicSourceError(loaded.initError, '初始化') : null
 
   const declared = new Set(meta.support)
   const initedSources = loaded.inited?.sources && typeof loaded.inited.sources === 'object' ? loaded.inited.sources : null
@@ -491,7 +476,7 @@ async function readRemoteEntries() {
         category: entry.category || '在线',
       }))
   } catch (error) {
-    if (error.code !== 'ENOENT') console.warn(`读取在线音源清单失败：${trimError(error)}`)
+    if (error.code !== 'ENOENT') console.warn(publicSourceError(error, '读取在线音源清单'))
     return []
   }
 }
@@ -560,7 +545,7 @@ async function main() {
         remote: isRemote,
         status: 'unavailable',
         initOk: false,
-        initError: trimError(error),
+        initError: publicSourceError(error, '初始化'),
         platforms: [],
         stats: { ok: 0, tested: 0, total: 0 },
         checkedAt,
@@ -620,13 +605,14 @@ async function main() {
     summary,
     sources: records,
   }
+  const publicPayload = sanitizeSourceStatusPayload(payload)
 
   if (hasFlag('dry')) {
-    console.log(JSON.stringify(payload, null, 2))
+    console.log(JSON.stringify(publicPayload, null, 2))
     return
   }
 
-  const serialized = `${JSON.stringify(payload, null, 2)}\n`
+  const serialized = `${JSON.stringify(publicPayload, null, 2)}\n`
   for (const target of [OUT_FILE, DATA_FILE]) {
     await fs.mkdir(path.dirname(target), { recursive: true })
     await fs.writeFile(target, serialized, 'utf8')
@@ -647,7 +633,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   main()
     .then(() => process.exit(0))
     .catch((error) => {
-      console.error('检测脚本异常退出：', error)
+      console.error(publicSourceError(error, '检测脚本运行'))
       process.exit(1)
     })
 }

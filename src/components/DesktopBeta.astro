@@ -2,40 +2,56 @@
 import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, DESKTOP_BETA_TAG, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
 import { fmtSize, getMirrorUrl, releasesData } from "@/data/releases";
 
-const downloads = releasesData.pc.desktopBetaDownloads?.[DESKTOP_BETA_TAG];
+const selected = releasesData.pc.desktopBetaAssets;
+const fallbackDownloads = releasesData.pc.desktopBetaDownloads?.[DESKTOP_BETA_TAG];
+const dateFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
+const platforms = DESKTOP_BETA_PACKAGES.map((platform) => {
+  const asset = selected?.[platform.id];
+  return { ...platform,
+    filename: asset?.name ?? platform.filename,
+    version: asset?.version ?? platform.filename.split("_")[1],
+    size: asset?.size ?? platform.size,
+    downloadUrl: asset?.downloadUrl ?? desktopBetaAssetUrl(platform.filename),
+    downloadCount: asset ? asset.downloadCount : fallbackDownloads?.[platform.filename],
+    publishedAt: asset?.publishedAt,
+    sha256: asset ? asset.sha256 : platform.sha256,
+  };
+});
+const published = platforms.map((platform) => Date.parse(platform.publishedAt ?? "")).filter(Number.isFinite);
+const publishedDate = published.length ? dateFormat.format(Math.max(...published)) : DESKTOP_BETA_PUBLISHED;
 ---
 
 <section class="desktop-beta" id="desktop-beta" aria-labelledby="desktop-beta-title">
   <div class="desktop-beta__heading">
-    <p class="desktop-beta__eyebrow">桌面内测 <span aria-hidden="true">/</span> <time datetime={DESKTOP_BETA_PUBLISHED}>{DESKTOP_BETA_PUBLISHED}</time></p>
+    <p class="desktop-beta__eyebrow">桌面内测 <span aria-hidden="true">/</span> <time datetime={publishedDate}>{publishedDate}</time></p>
     <h3 id="desktop-beta-title">Linux 与 macOS 内测</h3>
-    <p>已通过安装包启动验证，实际播放和系统功能仍在收集反馈。内测版需手动安装，不影响 Windows 正式版，也不会通过应用内更新推送。</p>
+    <p>Linux 和 macOS 仍为内测，欢迎反馈实际播放和系统兼容问题。首次安装请下载对应系统的安装包，不影响 Windows 正式版。</p>
   </div>
 
   <div class="desktop-beta__grid">
-    {DESKTOP_BETA_PACKAGES.map((platform) => (
+    {platforms.map((platform) => (
       <article class="desktop-beta__platform" id={platform.id} aria-labelledby={`${platform.id}-title`}>
         <div class="desktop-beta__platform-heading">
           <h4 id={`${platform.id}-title`}>{platform.label}</h4>
-          <span>{fmtSize(platform.size)}</span>
+          <span>v{platform.version} · {fmtSize(platform.size)}</span>
         </div>
         <p class="desktop-beta__requirement">
           {platform.requirement}
           <span class="desktop-beta__downloads" title="GitHub Release 统计">
-            {typeof downloads?.[platform.filename] === "number"
-              ? `下载 ${downloads[platform.filename].toLocaleString("zh-CN")} 次`
+            {typeof platform.downloadCount === "number"
+              ? `下载 ${platform.downloadCount.toLocaleString("zh-CN")} 次`
               : "下载量暂未同步"}
           </span>
         </p>
         <p class="desktop-beta__install">{platform.install}</p>
         {platform.id === "desktop-linux" && <code class="desktop-beta__command">sudo apt install ./{platform.filename}</code>}
-        <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(desktopBetaAssetUrl(platform.filename))}>
+        <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(platform.downloadUrl)}>
           下载 {platform.label} 内测包
         </a>
         <details class="desktop-beta__checksum">
-          <summary>查看文件名和 SHA-256</summary>
+          <summary>{platform.sha256 ? "查看文件名和 SHA-256" : "查看文件名"}</summary>
           <code>{platform.filename}</code>
-          <code>{platform.sha256}</code>
+          {platform.sha256 && <code>{platform.sha256}</code>}
         </details>
       </article>
     ))}

@@ -1,5 +1,5 @@
 ---
-import { PLATFORMS, OS_GROUP, RELEASES_LATEST_URL, QQ_GROUP, type IconKey } from "@/data/platforms";
+import { PLATFORMS, OS_GROUP, RELEASES_LATEST_URL, QQ_GROUP, fallbackUrl, type IconKey } from "@/data/platforms";
 import { getPcRelease, getIosRelease, getMirrorUrl, fmtSize } from "@/data/releases";
 import DesktopBeta from "./DesktopBeta.astro";
 
@@ -14,10 +14,8 @@ const osIcons: Record<IconKey, string> = {
 
 // 预先匹配好各个 platform 的静态数据
 const platformData = PLATFORMS.map((p) => {
-  const asset = pc.assets.find((a) => a.name.includes(p.match));
-  const downloadUrl =
-    asset?.downloadUrl ||
-    `https://github.com/raclen/AnhePlayer/releases/download/v${pc.version}/AnhePlayer_${pc.version}_${p.file}`;
+  const asset = pc.assets.find((a) => a.name === `AnhePlayer_${pc.version}_${p.file}`);
+  const downloadUrl = asset?.downloadUrl || fallbackUrl(p, pc.version);
   const mirrorUrl = getMirrorUrl(downloadUrl);
   const size = asset?.size
     ? fmtSize(asset.size)
@@ -53,7 +51,7 @@ const platformData = PLATFORMS.map((p) => {
         </div>
         <div class="os-group-title">
           <h3>{OS_GROUP.label}</h3>
-          <span>x64 架构 · Tauri v2 原生应用 · 正式版 v{pc.version}</span>
+          <span>x64 架构 · Tauri v2 原生应用 · 正式版 <span id="windows-download-version">v{pc.version}</span></span>
         </div>
       </div>
 
@@ -127,19 +125,18 @@ const platformData = PLATFORMS.map((p) => {
         查看全部历史版本 →
       </a>
       <p class="api-status" id="api-status">
-        已就绪最新正式版 v{pc.version}（全网累计 {pc.totalDownloads.toLocaleString()} 次下载）
+        已就绪正式版 <span id="download-status-version">v{pc.version}</span>（全网累计 {pc.totalDownloads.toLocaleString()} 次下载）
       </p>
     </div>
   </div>
 </section>
 
 <script>
-  import { PLATFORMS, LATEST_API } from "@/data/platforms";
+  import { PLATFORMS, LATEST_API, fallbackUrl } from "@/data/platforms";
   import { getMirrorUrl, fmtSize } from "@/data/releases";
 
   // 后台尝试静默检测 GitHub API 是否有更新的 Release
   async function checkLatestReleasesQuietly() {
-    const status = document.getElementById("api-status");
     const heroVersion = document.getElementById("hero-version");
     const heroBtn = document.getElementById("hero-download-btn") as HTMLAnchorElement | null;
     const heroOfficialBtn = document.getElementById("hero-official-btn") as HTMLAnchorElement | null;
@@ -148,13 +145,18 @@ const platformData = PLATFORMS.map((p) => {
       const res = await fetch(LATEST_API, { signal: AbortSignal.timeout(6000) });
       if (!res.ok) return; // 限流或失败时直接保留静态预渲染内容
       const data = await res.json();
-      const version = data.tag_name;
-      if (!version) return;
+      const version = /^v(\d+\.\d+\.\d+)$/.exec(data.tag_name)?.[1];
+      if (!version || data.draft || data.prerelease || !Array.isArray(data.assets)) return;
+      const current = document.getElementById("windows-download-version")?.textContent?.slice(1);
+      if (current && version.localeCompare(current, "en", { numeric: true }) < 0) return;
+      const assets = PLATFORMS.map((p) => data.assets.find((a: any) =>
+        a.state === "uploaded" && a.name === `AnhePlayer_${version}_${p.file}` &&
+        a.browser_download_url === fallbackUrl(p, version) && a.size > 0));
+      if (assets.some((asset) => !asset)) return;
+      const tag = `v${version}`;
 
-      const assets = data.assets || [];
-
-      for (const p of PLATFORMS) {
-        const asset = assets.find((a: any) => a.name?.includes(p.match));
+      for (const [i, p] of PLATFORMS.entries()) {
+        const asset = assets[i];
         const card = document.querySelector<HTMLElement>(`[data-asset-id="${p.id}"]`);
         if (asset && card) {
           const mirrorBtn = card.querySelector<HTMLAnchorElement>("[data-mirror-btn]");
@@ -170,23 +172,25 @@ const platformData = PLATFORMS.map((p) => {
       }
 
       // 如果有推荐包，刷新 Hero 按钮
-      const recommended = PLATFORMS.find((p) => p.recommended);
-      const recommendedAsset = assets.find((a: any) => a.name?.includes(recommended?.match || ""));
+      const recommendedAsset = assets[PLATFORMS.findIndex((p) => p.recommended)];
       if (recommendedAsset) {
         if (heroBtn) {
           heroBtn.href = getMirrorUrl(recommendedAsset.browser_download_url);
           const btnSpan = heroBtn.querySelector("span");
-          if (btnSpan) btnSpan.textContent = `国内高速下载 (${version})`;
+          if (btnSpan) btnSpan.textContent = `国内高速下载 (${tag})`;
         }
         if (heroOfficialBtn) {
           heroOfficialBtn.href = recommendedAsset.browser_download_url;
         }
       }
 
-      if (heroVersion) heroVersion.textContent = version;
-      if (status) status.textContent = `已连接 GitHub 同步最新版本 ${version}`;
+      if (heroVersion) heroVersion.textContent = tag;
+      for (const id of ["windows-download-version", "download-status-version"]) {
+        const node = document.getElementById(id);
+        if (node) node.textContent = tag;
+      }
     } catch {
-      // 静默处理，静态预渲染的内容已经是正确的最新版
+      // 保留最后一次同步成功的静态数据。
     }
   }
 

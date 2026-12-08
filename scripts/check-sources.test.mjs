@@ -5,6 +5,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { verifyAudioUrl } from './check-sources.mjs'
+import { publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
 
 async function withFetch(mock, run) {
   const original = globalThis.fetch
@@ -80,4 +81,23 @@ test('保留 HTTP 状态码与网络错误类型', async () => {
   await withFetch(async () => { throw new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }) }, async () => {
     assert.match((await verifyAudioUrl('https://example.test/audio')).error, /ENOTFOUND/)
   })
+})
+
+test('公开 JSON 只保留错误分类、状态码和允许的网络错误码', () => {
+  const payload = { sources: [{
+    initError: '在线音源下载失败：HTTP 403 https://example.invalid/raw?auth=fixture',
+    platforms: [
+      { ok: false, error: '拉流网络失败：ENOTFOUND cdn.example.invalid/signed?value=fixture', urlHost: null },
+      { ok: false, error: '服务器原始错误 C:/fixture/private.js auth=fixture' },
+      { ok: true, error: null, urlHost: 'cdn.example.invalid/file' },
+    ],
+  }] }
+  const clean = sanitizeSourceStatusPayload(payload)
+  assert.equal(clean.sources[0].initError, '在线音源下载失败：HTTP 403')
+  assert.equal(clean.sources[0].platforms[0].error, '拉流网络失败：ENOTFOUND')
+  assert.equal(clean.sources[0].platforms[1].error, '取流检测失败')
+  assert.equal(clean.sources[0].platforms[2].urlHost, null)
+  assert.doesNotMatch(JSON.stringify(clean), /fixture|example\.invalid|\/raw\?auth=/)
+  assert.deepEqual(sanitizeSourceStatusPayload(clean), clean)
+  assert.equal(publicSourceError(new Error('TimeoutError: https://example.invalid'), '初始化'), '初始化超时')
 })
