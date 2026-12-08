@@ -48,19 +48,23 @@ pnpm preview   # 预览构建产物
 
 ## 洛雪音源状态监测
 
-`/sources` 页面展示每条洛雪自定义音源的可用性，每 4 小时自动更新一次。
+`/sources` 页面展示每条洛雪自定义音源的可用性，检测结果计划每 4 小时刷新一次。
 
-- 音源文件放在 `sources/优质`、`sources/一般`，可用 `scripts/sync-sources.mjs` 从本地目录同步。
+- `sources/优质`、`sources/一般` 由 [上游洛雪音源 Release](https://github.com/guoyue2010/lxmusic-/releases/) 自动更新，只镜像这两个目录直属的 `.js` 文件（含上游新增、修改和删除），不改 `sources/标准` 或 `sources/remote.json`。
 - 在线音源在 `sources/remote.json` 中维护（`url` 直链 + `mirror` 镜像），每轮检测会先下载最新脚本再测试。
 - `scripts/check-sources.mjs` 在模拟的洛雪运行环境中加载音源，对每个平台请求固定测试歌曲的播放地址，并读取音频字节校验真实拉流；对拒绝 Range 的网关回退普通 GET，不会关闭拉流校验。
 - 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
 - 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
-- GitHub Actions（`.github/workflows/check-sources.yml`）每 4 小时执行一次并自动提交结果，Cloudflare Pages 随之重新构建。
+- GitHub Actions（`.github/workflows/check-sources.yml`）配置为每 4 小时检查一次，也可手动运行。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。
+- 发现更新后，先校验 ZIP（兼容 GBK 中文文件名），再检测更新后的音源。独立的发布任务把音源和检测结果一并提交到 `main`，Cloudflare Pages 随之重新构建。上游下载或校验失败时，本轮不提交，保留原有线上数据。
 
 ```bash
-# 从本地目录同步音源（--clean 会删除源目录中已不存在的旧文件）
-node scripts/sync-sources.mjs "E:/gopeed downloads/音源 V261017/V261017" --clean
+# 预览上游同步差异，不写入文件（使用 Python 3.12，与 Actions 一致）
+python -B -X utf8 scripts/sync_lxmusic_release.py --dry-run
+
+# 自动同步回归（本地模拟 Release 和 ZIP，不访问网络）
+python -B -X utf8 -m unittest discover -s scripts -p test_sync_lxmusic_release.py
 
 # 检测全部音源（本地 + 在线）
 pnpm sources:check
@@ -90,7 +94,7 @@ node --test scripts/lib/lx-sandbox.test.mjs scripts/check-sources.test.mjs
 ]
 ```
 
-首次部署前，需要在仓库 **Settings → Actions → General → Workflow permissions** 中选择 **Read and write permissions**，否则定时任务无法提交检测结果。
+只有发布任务申请 `contents: write`，使用 Actions 自带的 `GITHUB_TOKEN`，无需另配密钥。如果推送被拒绝，检查仓库的 Actions 权限和 `main` 的分支规则；任务不会强推。
 
 ## 部署到 Cloudflare Pages
 
@@ -148,7 +152,7 @@ cf-anheplayer/
 - 更新 Linux / macOS 内测：在 `src/data/platforms.ts` 同步更新 `DESKTOP_BETA_TAG`、`DESKTOP_BETA_PUBLISHED` 与 `DESKTOP_BETA_PACKAGES`（文件名、大小、SHA-256 和系统要求），统计按标签与文件名匹配。
 - 调整 Android、iOS 或下载器的兜底下载配置与功能列表：分别改 `src/data/mobile.ts`、`src/data/ios.ts`、`src/data/downloader.ts`。
 - PC 功能卡片文案：改 `src/data/features.ts`。
-- 更新音源：把新文件放进 `sources/优质` 或 `sources/一般`，然后执行 `pnpm sources:check`；也可用 `scripts/sync-sources.mjs` 从本地目录整体同步。
+- 手动检查上游音源：在 GitHub **Actions → 洛雪音源状态检测 → Run workflow** 选 `main`。本地仍可用 `scripts/sync-sources.mjs` 从目录导入，注意它的 `--clean` 会扫描整个 `sources/`，可能删除非上游管理的音源，不用于自动同步。
 - 新增在线音源：在 `sources/remote.json` 里追加 `{ id, title, url, mirror }` 条目即可，无需下载脚本。
 - 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；GitHub Actions 每 4 小时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
@@ -159,4 +163,6 @@ cf-anheplayer/
 - 国内引擎（百度 / 搜狗 / 360）需要各自平台账号，首次上线后在站长后台手动提交 `https://anhe-player.loc.cc/sitemap-index.xml` 即可。
 - 社区推广文在 `public/promo/article.md`，配图在同目录。文件名就是外链路径（`https://anhe-player.cc.cd/promo/文件名`），改名会让已发出的帖子裂图。
 
+## 致谢
 
+本站收录的部分洛雪音源来自 [guoyue2010/lxmusic- 的 GitHub Releases](https://github.com/guoyue2010/lxmusic-/releases/)。感谢 **guoyue2010** 的整理与分享，也感谢各位音源作者的贡献！

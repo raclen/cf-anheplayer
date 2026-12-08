@@ -14,10 +14,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sync:
+    name: 检查并同步上游音源
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      source_artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 准备已校验的音源更新
+        id: mirror
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -B -X utf8 scripts/sync_lxmusic_release.py
+          git add -A -- ':(glob)sources/一般/*.js' ':(glob)sources/优质/*.js' sources/lxmusic-release.json
+          if ! git diff --cached --quiet; then
+            git diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/lxmusic-release.patch"
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      # 检测任务会执行第三方音源；发布所用的补丁只从这个不执行音源的任务获取。
+      - name: 上传音源更新
+        id: upload
+        if: steps.mirror.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lxmusic-release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lxmusic-release.patch
+          if-no-files-found: error
+          retention-days: 1
+
   check:
     name: 检测音源
+    needs: sync
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      status_artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
@@ -25,37 +68,75 @@ jobs:
           # 检测阶段不保留凭据：音源脚本在沙箱中执行，避免其拿到可推送的 token
           persist-credentials: false
 
+      - name: 下载音源更新
+        if: needs.sync.outputs.source_artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.sync.outputs.source_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/lxmusic-release
+
+      - name: 应用音源更新
+        if: needs.sync.outputs.source_artifact != ''
+        run: git apply --index --whitespace=nowarn "$RUNNER_TEMP/lxmusic-release/lxmusic-release.patch"
+
       - name: 配置 Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: 检测全部音源
-        run: node scripts/check-sources.mjs
+        # 继续从仓库版本读取历史，只上传本轮新生成的结果。
+        run: node scripts/check-sources.mjs --data-out "$RUNNER_TEMP/sources-status.json"
 
       - name: 上传检测结果
+        id: upload
         uses: actions/upload-artifact@v4
         with:
-          name: sources-status
-          path: |
-            public/sources-status.json
-            src/data/sources-status.json
+          name: sources-status-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sources-status.json
+          if-no-files-found: error
           retention-days: 1
 
   publish:
-    name: 提交检测结果
-    needs: check
+    name: 提交音源与检测结果
+    needs: [sync, check]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
 
-      - name: 下载检测结果
+      - name: 下载音源更新
+        if: needs.sync.outputs.source_artifact != ''
         uses: actions/download-artifact@v4
         with:
-          name: sources-status
+          artifact-ids: ${{ needs.sync.outputs.source_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/lxmusic-release
+
+      - name: 应用音源更新
+        if: needs.sync.outputs.source_artifact != ''
+        run: git apply --index --whitespace=nowarn "$RUNNER_TEMP/lxmusic-release/lxmusic-release.patch"
+
+      - name: 下载检测结果
+        if: needs.check.outputs.status_artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.check.outputs.status_artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/lx-source-status
+
+      - name: 导入检测结果
+        run: |
+          result="$RUNNER_TEMP/lx-source-status/sources-status.json"
+          test -s "$result"
+          test ! -L "$result"
+          cp -- "$result" public/sources-status.json
+          cp -- "$result" src/data/sources-status.json
 
       - name: 配置 Node.js
         uses: actions/setup-node@v4
@@ -68,14 +149,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node -e 'import("./scripts/lib/prepare-releases.mjs").then(m => m.prepareReleases("."))'
 
-      - name: 提交检测结果
+      - name: 提交音源、检测结果与下载统计
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/sources-status.json src/data/sources-status.json src/data/releases-cache.json
           if git diff --cached --quiet; then
-            echo "检测结果与下载统计无变化，跳过提交"
+            echo "音源、检测结果与下载统计无变化，跳过提交"
           else
-            git commit -m "chore: 更新洛雪音源可用性状态与 Release 下载统计"
-            git push
+            if git diff --cached --quiet -- 'sources/一般' 'sources/优质' sources/lxmusic-release.json; then
+              git commit -m "chore: 更新洛雪音源可用性状态与 Release 下载统计"
+            else
+              git commit -m "chore: 同步上游洛雪音源并更新检测结果"
+            fi
+            # 不强推；main 若在检测期间被其他提交推进，此轮保留远端现状。
+            git push origin HEAD:refs/heads/main
           fi
