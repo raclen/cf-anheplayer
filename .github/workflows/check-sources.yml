@@ -37,7 +37,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python -B -X utf8 scripts/sync_lxmusic_release.py
-          git add -A -- ':(glob)sources/一般/*.js' ':(glob)sources/优质/*.js' sources/lxmusic-release.json
+          python -B -X utf8 scripts/sync_pdone_remote.py
+          git add -A -- ':(glob)sources/一般/*.js' ':(glob)sources/优质/*.js' sources/lxmusic-release.json sources/remote.json
           if ! git diff --cached --quiet; then
             git diff --cached --binary --no-ext-diff --no-textconv > "$RUNNER_TEMP/lxmusic-release.patch"
             echo 'changed=true' >> "$GITHUB_OUTPUT"
@@ -157,7 +158,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "音源、检测结果与下载统计无变化，跳过提交"
           else
-            if git diff --cached --quiet -- 'sources/一般' 'sources/优质' sources/lxmusic-release.json; then
+            if git diff --cached --quiet -- 'sources/一般' 'sources/优质' sources/lxmusic-release.json sources/remote.json; then
               git commit -m "chore: 更新洛雪音源可用性状态与 Release 下载统计"
             else
               git commit -m "chore: 同步上游洛雪音源并更新检测结果"

@@ -50,8 +50,8 @@ pnpm preview   # 预览构建产物
 
 `/sources` 页面展示每条洛雪自定义音源的可用性，检测结果计划每 4 小时刷新一次。
 
-- `sources/优质`、`sources/一般` 由 [上游洛雪音源 Release](https://github.com/guoyue2010/lxmusic-/releases/) 自动更新，只镜像这两个目录直属的 `.js` 文件（含上游新增、修改和删除），不改 `sources/标准` 或 `sources/remote.json`。
-- 在线音源在 `sources/remote.json` 中维护（`url` 直链 + `mirror` 镜像），每轮检测会先下载最新脚本再测试。
+- `sources/优质`、`sources/一般` 由 [上游洛雪音源 Release](https://github.com/guoyue2010/lxmusic-/releases/) 自动更新，只镜像这两个目录直属的 `.js` 文件（含上游新增、修改和删除），不改 `sources/标准`。
+- 在线音源清单 `sources/remote.json` 由 [pdone/lx-music-source](https://github.com/pdone/lx-music-source/blob/main/README.md) 的「在线导入」章节全量同步（`url` 直链 + `mirror` 镜像，含新增、修改和删除）。镜像统一使用本仓库的 `ghproxy.net`，已有条目的中文显示名与自定义字段保留；上游 README 读取或解析失败时本轮不提交，保留原有数据。每轮检测会先下载最新脚本再测试。
 - `scripts/check-sources.mjs` 在模拟的洛雪运行环境中加载音源，对每个平台请求固定测试歌曲的播放地址，并读取音频字节校验真实拉流；对拒绝 Range 的网关回退普通 GET，不会关闭拉流校验。
 - 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
@@ -62,9 +62,11 @@ pnpm preview   # 预览构建产物
 ```bash
 # 预览上游同步差异，不写入文件（使用 Python 3.12，与 Actions 一致）
 python -B -X utf8 scripts/sync_lxmusic_release.py --dry-run
+python -B -X utf8 scripts/sync_pdone_remote.py --dry-run
 
-# 自动同步回归（本地模拟 Release 和 ZIP，不访问网络）
+# 自动同步回归（本地模拟 Release / README 和 ZIP，不访问网络）
 python -B -X utf8 -m unittest discover -s scripts -p test_sync_lxmusic_release.py
+python -B -X utf8 -m unittest discover -s scripts -p test_sync_pdone_remote.py
 
 # 检测全部音源（本地 + 在线）
 pnpm sources:check
@@ -123,6 +125,7 @@ cf-anheplayer/
 ├── scripts/
 │   ├── check-sources.mjs   音源可用性检测
 │   ├── sync-sources.mjs    从本地目录同步音源
+│   ├── sync_pdone_remote.py 从上游 README 同步在线音源清单
 │   ├── generate-og.mjs     生成社交分享图与 apple-touch-icon
 │   └── lib/                构建数据准备与洛雪运行环境模拟
 ├── sources/                洛雪自定义音源（优质 / 一般 / remote.json 在线清单）
@@ -153,7 +156,7 @@ cf-anheplayer/
 - 调整 Android、iOS 或下载器的兜底下载配置与功能列表：分别改 `src/data/mobile.ts`、`src/data/ios.ts`、`src/data/downloader.ts`。
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 手动检查上游音源：在 GitHub **Actions → 洛雪音源状态检测 → Run workflow** 选 `main`。本地仍可用 `scripts/sync-sources.mjs` 从目录导入，注意它的 `--clean` 会扫描整个 `sources/`，可能删除非上游管理的音源，不用于自动同步。
-- 新增在线音源：在 `sources/remote.json` 里追加 `{ id, title, url, mirror }` 条目即可，无需下载脚本。
+- 在线音源清单由 GitHub Actions 按上游 README 自动同步；手工改动会在下一轮被覆盖。上游新增音源时，只需在其 README 的「在线导入」补上 GitHub 原始链接与加速链接；本地离线预览可用 `python -B -X utf8 scripts/sync_pdone_remote.py --dry-run --readme-file <README 路径>`。
 - 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；GitHub Actions 每 4 小时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
 - 站点域名变化时，同步修改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 地址。
