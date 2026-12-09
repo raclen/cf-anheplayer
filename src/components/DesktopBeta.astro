@@ -1,9 +1,8 @@
 ---
-import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, DESKTOP_BETA_TAG, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
+import { DESKTOP_BETA_PACKAGES, DESKTOP_BETA_PUBLISHED, QQ_GROUP, desktopBetaAssetUrl } from "@/data/platforms";
 import { fmtSize, getMirrorUrl, releasesData } from "@/data/releases";
 
 const selected = releasesData.pc.desktopBetaAssets;
-const fallbackDownloads = releasesData.pc.desktopBetaDownloads?.[DESKTOP_BETA_TAG];
 const dateFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
 const platforms = DESKTOP_BETA_PACKAGES.map((platform) => {
   const asset = selected?.[platform.id];
@@ -12,7 +11,7 @@ const platforms = DESKTOP_BETA_PACKAGES.map((platform) => {
     version: asset?.version ?? platform.filename.split("_")[1],
     size: asset?.size ?? platform.size,
     downloadUrl: asset?.downloadUrl ?? desktopBetaAssetUrl(platform.filename),
-    downloadCount: asset ? asset.downloadCount : fallbackDownloads?.[platform.filename],
+    totalDownloads: asset?.totalDownloads,
     publishedAt: asset?.publishedAt,
     sha256: asset ? asset.sha256 : platform.sha256,
   };
@@ -37,10 +36,10 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
         </div>
         <p class="desktop-beta__requirement">
           {platform.requirement}
-          <span class="desktop-beta__downloads" title="GitHub Release 统计">
-            {typeof platform.downloadCount === "number"
-              ? `下载 ${platform.downloadCount.toLocaleString("zh-CN")} 次`
-              : "下载量暂未同步"}
+          <span class="desktop-beta__downloads" title="GitHub Release 历代对应平台安装包累计统计">
+            {typeof platform.totalDownloads === "number"
+              ? `累计下载 ${platform.totalDownloads.toLocaleString("zh-CN")} 次`
+              : "累计下载量暂未同步"}
           </span>
         </p>
         <p class="desktop-beta__install">{platform.install}</p>

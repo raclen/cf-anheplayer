@@ -23,6 +23,7 @@ export interface DesktopBetaAsset extends Omit<ReleaseAsset, "downloadCount"> {
   version: string;
   publishedAt?: string;
   downloadCount: number | null;
+  totalDownloads?: number | null;
   sha256: string | null;
 }
 

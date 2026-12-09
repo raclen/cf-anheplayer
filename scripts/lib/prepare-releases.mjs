@@ -57,6 +57,7 @@ function uploadedAsset(asset, tag, name) {
 
 export function selectDesktopAssets(releases) {
   const selected = {};
+  const totalDownloads = Object.fromEntries(Object.keys(desktopPackages).map((id) => [id, 0]));
   for (const release of releases) {
     const tag = release.tag_name || "";
     const beta = release.prerelease && /^desktop-beta-\d{8}$/.test(tag);
@@ -76,9 +77,15 @@ export function selectDesktopAssets(releases) {
           downloadCount: Number.isSafeInteger(asset.download_count) && asset.download_count >= 0 ? asset.download_count : null,
           sha256: /^sha256:[\da-f]{64}$/i.test(asset.digest ?? "") ? asset.digest.slice(7).toLowerCase() : null,
         };
+        // 累计历代对应架构的安装包；任何包缺少统计时都不把部分合计冒充完整累计值。
+        totalDownloads[id] = totalDownloads[id] === null || candidate.downloadCount === null
+          ? null : totalDownloads[id] + candidate.downloadCount;
         if (newerDesktopAsset(candidate, selected[id])) selected[id] = candidate;
       }
     }
+  }
+  for (const [id, asset] of Object.entries(selected)) {
+    asset.totalDownloads = totalDownloads[id];
   }
   return selected;
 }
