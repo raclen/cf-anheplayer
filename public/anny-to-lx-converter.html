@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安妮音源转洛雪</title>
+<style>
+  :root {
+    --paper: #ECECE7;
+    --card: #F8F8F5;
+    --ink: #191917;
+    --muted: #63655E;
+    --line: #D6D6CE;
+    --err: #B3352B;
+    --ok: #3E7A4E;
+    --laser: linear-gradient(90deg, #9CB7E8, #B7A6DE, #E8A6C6, #F0C98F, #B9DFA8, #9AD6E0, #9CB7E8);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+  main { max-width: 700px; margin: 0 auto; padding: 52px 20px 72px; }
+
+  header h1 {
+    margin: 0 0 14px;
+    font-size: clamp(36px, 7vw, 54px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+  }
+  .laser {
+    height: 6px;
+    width: 132px;
+    border-radius: 3px;
+    background: var(--laser);
+    margin-bottom: 18px;
+  }
+  .lede {
+    margin: 0 0 34px;
+    color: var(--muted);
+    max-width: 56ch;
+  }
+
+  .drop {
+    background: var(--card);
+    border: 1.5px dashed #B9B9AF;
+    border-radius: 14px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .drop:hover, .drop.over { border-color: var(--ink); background: #FFFFFF; }
+  .drop-title { margin: 0 0 4px; font-size: 17px; font-weight: 650; }
+  .drop-sub { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+  .filecard {
+    margin-top: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    align-items: baseline;
+  }
+  .filecard .fname { font-weight: 650; word-break: break-all; }
+  .filecard .fmeta { color: var(--muted); font-size: 12.5px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+  .convert {
+    margin-top: 18px;
+    width: 100%;
+    background: var(--ink);
+    color: #F8F8F5;
+    border: 0;
+    border-radius: 11px;
+    padding: 14px 22px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: opacity .15s ease, transform .1s ease;
+  }
+  .convert:disabled { opacity: .3; cursor: default; }
+  .convert:not(:disabled):active { transform: scale(.99); }
+
+  .result {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    animation: rise .22s ease-out;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .result .topline { height: 4px; border-radius: 2px; background: var(--laser); margin-bottom: 18px; }
+  .badge {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--ok);
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 1px 12px;
+  }
+  .stats { list-style: none; margin: 16px 0 18px; padding: 0; }
+  .stats li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .stats li:last-child { border-bottom: 0; }
+  .stats .k { color: var(--muted); }
+  .stats .v { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; text-align: right; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 6px; }
+  .actions button { font: inherit; font-size: 14.5px; font-weight: 650; border-radius: 10px; padding: 11px 18px; cursor: pointer; }
+  .primary { background: var(--ink); color: #F8F8F5; border: 0; }
+  .ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .ghost:active, .primary:active { transform: scale(.99); }
+
+  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; font-size: 13.5px; color: var(--muted); }
+  summary:hover { color: var(--ink); }
+  pre {
+    background: #F1F1EB;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    font: 12px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
+    overflow: auto;
+    max-height: 420px;
+    margin: 10px 0 0;
+    white-space: pre;
+  }
+
+  .errorbox {
+    margin-top: 22px;
+    border: 1px solid var(--err);
+    border-radius: 12px;
+    background: #F9EFED;
+    color: var(--err);
+    padding: 16px 18px;
+    font-size: 14px;
+  }
+
+  footer {
+    margin-top: 44px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.8;
+  }
+
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>安妮音源转洛雪</h1>
+    <div class="laser" aria-hidden="true"></div>
+    <p class="lede">把安妮播放器的音源文件拖进来，拆掉宿主锁，导出能直接导入洛雪音乐助手的自定义音源。全程在浏览器本地完成，文件不会上传到任何服务器。</p>
+  </header>
+
+  <section class="drop" id="drop" tabindex="0" role="button" aria-label="选择音源文件">
+    <p class="drop-title">拖入 .js 音源文件</p>
+    <p class="drop-sub">或点击选择文件</p>
+    <input type="file" id="fileInput" accept=".js,text/javascript" hidden>
+  </section>
+
+  <section class="filecard" id="fileCard" hidden>
+    <span class="fname" id="fname"></span>
+    <span class="fmeta" id="fmeta"></span>
+  </section>
+
+  <button class="convert" id="convertBtn" disabled>开始转换</button>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <div class="topline" aria-hidden="true"></div>
+    <span class="badge">转换完成</span>
+    <ul class="stats" id="stats"></ul>
+    <div class="actions">
+      <button class="primary" id="downloadBtn">下载洛雪音源 .js</button>
+      <button class="ghost" id="copyBtn">复制代码</button>
+    </div>
+    <details>
+      <summary>转换日志</summary>
+      <pre id="logText"></pre>
+    </details>
+    <details>
+      <summary>预览代码</summary>
+      <pre id="preview"></pre>
+    </details>
+  </section>
+
+  <section class="errorbox" id="errorBox" hidden aria-live="assertive"></section>
+
+  <footer>
+    转换完全在你的浏览器里执行：去混淆、移除宿主握手检查、改用洛雪的自定义源接口，不修改上游解析逻辑，也不收集任何数据。<br>
+    适配带 #@ 头部、_0x 字符串混淆的安妮系音源（如 v7.2）；版本结构差异较大时可能无法完全解锁，转换日志会写明哪些步骤没有生效。<br>
+    产物能否取到音乐，取决于原音源内写死的解析服务是否可用；本页面不提供、不代理、不保证任何上游服务。
+  </footer>
+</main>
+
+<script id="core">
+(function (global) {
+  'use strict';
+
+  // ---------------- 扫描工具（跳过字符串 / 注释 / 正则） ----------------
+
+  function isIdChar(c) { return /[A-Za-z0-9_$]/.test(c); }
+
+  function skipQuoted(src, i) {
+    const q = src[i];
+    let j = i + 1;
+    while (j < src.length) {
+      const c = src[j];
+      if (c === '\\') { j += 2; continue; }
+      if (c === q) return j;
+      j++;
+    }
+    return src.length - 1;
+  }
+
+  function skipTemplate(src, i) {
+    let j = i + 1;
+    while (j < src.length) {
+      const c = src[j];
+      if (c === '\\') { j += 2; continue; }
+      if (c === '`') return j;
+      if (c === '$' && src[j + 1] === '{') {
+        const end = findBalanced(src, j + 1);
+        if (end === -1) return src.length - 1;
+        j = end + 1;
+        continue;
+      }
+      j++;
+    }
+    return src.length - 1;
+  }
+
+  function skipLineComment(src, i) {
+    const nl = src.indexOf('\n', i);
+    return nl === -1 ? src.length - 1 : nl;
+  }
+
+  function skipBlockComment(src, i) {
+    const end = src.indexOf('*/', i + 2);
+    return end === -1 ? src.length - 1 : end + 1;
+  }
+
+  const REGEX_PREV = new Set('([{:;,=!&|?+-*%<>~^'.split(''));
+
+  function isRegexStart(src, i) {
+    let j = i - 1;
+    while (j >= 0 && /\s/.test(src[j])) j--;
+    if (j < 0) return true;
+    const c = src[j];
+    if (REGEX_PREV.has(c)) return true;
+    if (c === ')' || c === ']' || c === '}' || isIdChar(c)) {
+      const before = src.slice(Math.max(0, j - 12), j + 1);
+      return /\b(return|typeof|instanceof|in|of|new|void|delete|throw|case|do|else)$/.test(before);
+    }
+    return false;
+  }
+
+  function skipRegex(src, i) {
+    let j = i + 1;
+    let inClass = false;
+    while (j < src.length) {
+      const c = src[j];
+      if (c === '\\') { j += 2; continue; }
+      if (c === '[') inClass = true;
+      else if (c === ']') inClass = false;
+      else if (c === '/' && !inClass) {
+        j++;
+        while (j < src.length && /[a-z]/i.test(src[j])) j++;
+        return j - 1;
+      } else if (c === '\n') return j - 1;
+      j++;
+    }
+    return src.length - 1;
+  }
+
+  function findBalanced(src, openIdx) {
+    const open = src[openIdx];
+    const close = open === '{' ? '}' : open === '(' ? ')' : open === '[' ? ']' : null;
+    if (!close) return -1;
+    let depth = 0;
+    for (let i = openIdx; i < src.length; i++) {
+      const c = src[i];
+      if (c === '"' || c === "'") { i = skipQuoted(src, i); continue; }
+      if (c === '`') { i = skipTemplate(src, i); continue; }
+      if (c === '/' && src[i + 1] === '/') { i = skipLineComment(src, i); continue; }
+      if (c === '/' && src[i + 1] === '*') { i = skipBlockComment(src, i); continue; }
+      if (c === '/' && isRegexStart(src, i)) { i = skipRegex(src, i); continue; }
+      if (c === open) depth++;
+      else if (c === close) { depth--; if (depth === 0) return i; }
+    }
+    return -1;
+  }
+
+  function findFunctionDefs(src) {
+    const defs = [];
+    const re = /\bfunction\s+([A-Za-z0-9_$]+)\s*\(/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const parenStart = src.indexOf('(', m.index);
+      const parenEnd = findBalanced(src, parenStart);
+      if (parenEnd === -1) continue;
+      const bodyStart = src.indexOf('{', parenEnd);
+      if (bodyStart === -1) continue;
+      const bodyEnd = findBalanced(src, bodyStart);
+      if (bodyEnd === -1) continue;
+      defs.push({
+        name: m[1],
+        start: m.index,
+        bodyStart: bodyStart,
+        bodyEnd: bodyEnd,
+        text: src.slice(m.index, bodyEnd + 1),
+      });
+    }
+    return defs;
+  }
+
+  // ---------------- 头部元数据 ----------------
+
+  function parseMeta(text) {
+    const meta = {};
+    const re = /^#@([A-Za-z][A-Za-z0-9_]*)\s+(.+)$/gm;
+    let m;
+    while ((m = re.exec(text))) meta[m[1].toLowerCase()] = m[2].trim();
+    return meta;
+  }
+
+  // ---------------- 字符串去混淆 ----------------
+
+  function decodeTable(src, log) {
+    const defs = findFunctionDefs(src);
+    const byName = {};
+    for (const d of defs) byName[d.name] = d;
+
+    let decoder = null;
+    for (const d of defs) {
+      if (/\b[A-Za-z0-9_$]+\s*=\s*[A-Za-z0-9_$]+\s*-\s*0x[0-9a-fA-F]+/.test(d.text)) { decoder = d; break; }
+    }
+    if (!decoder) return null;
+
+    const arrCallRe = /\b([A-Za-z0-9_$]+)\s*\(\s*\)/g;
+    let arrFn = null;
+    let am;
+    while ((am = arrCallRe.exec(decoder.text))) {
+      const cand = byName[am[1]];
+      if (cand && cand.name !== decoder.name) { arrFn = cand; break; }
+    }
+    if (!arrFn) return null;
+
+    const iifeRe = new RegExp('\\(\\s*function\\s*\\([^)]*\\)\\s*\\{[\\s\\S]*?\\}\\s*\\(\\s*' +
+      arrFn.name + '\\s*,\\s*0x[0-9a-fA-F]+\\s*\\)\\s*\\)');
+    const iife = src.match(iifeRe);
+    if (!iife) return null;
+
+    let dec;
+    try {
+      dec = new Function(arrFn.text + '\n' + decoder.text + '\n' + iife[0] + '\nreturn ' + decoder.name + ';')();
+    } catch (e) {
+      return null;
+    }
+    if (typeof dec !== 'function') return null;
+
+    // 别名闭包：所有直接/间接等于解码器函数的标识符
+    const names = new Set([decoder.name]);
+    let grew = true;
+    const aliasRe = /([A-Za-z0-9_$]+)\s*=\s*([A-Za-z0-9_$]+)\b/g;
+    while (grew) {
+      grew = false;
+      aliasRe.lastIndex = 0;
+      let a;
+      while ((a = aliasRe.exec(src))) {
+        if (names.has(a[2]) && !names.has(a[1])) { names.add(a[1]); grew = true; }
+      }
+    }
+    return { dec: dec, names: names };
+  }
+
+  function deobfuscate(src, log) {
+    let table = null;
+    try { table = decodeTable(src, log); } catch (e) { table = null; }
+    if (!table) {
+      log.push('未检测到字符串混淆表，按明文脚本处理');
+      return { code: src, replaced: 0 };
+    }
+    let replaced = 0;
+    let missed = 0;
+    const out = src.replace(/\b(_0x[0-9a-fA-F]+)\s*\(\s*(0x[0-9a-fA-F]+)\s*\)/g, function (all, callee, hex) {
+      if (!table.names.has(callee)) return all;
+      try {
+        const v = table.dec(parseInt(hex, 16));
+        if (typeof v !== 'string') { missed++; return all; }
+        replaced++;
+        return JSON.stringify(v);
+      } catch (e) {
+        missed++;
+        return all;
+      }
+    });
+    log.push('字符串去混淆：替换 ' + replaced + ' 处' + (missed ? '，另有 ' + missed + ' 处无法解码已保留原样' : ''));
+    return { code: out, replaced: replaced };
+  }
+
+  // ---------------- 宿主锁剥离 ----------------
+
+  function patchHostLock(src, log) {
+    let code = src;
+    let patched = 0;
+
+    // 1) 找出承接 lx.__annie* 的变量名
+    const hostVars = new Set();
+    const hostVarRe = /([A-Za-z0-9_$]+)\s*=\s*(?:globalThis\s*\.\s*)?lx\s*(?:\.\s*(__annie[A-Za-z0-9_$]*)|\[\s*(['"])__annie([A-Za-z0-9_$]*)\3\s*\])/g;
+    let hv;
+    while ((hv = hostVarRe.exec(code))) hostVars.add(hv[1]);
+    if (hostVars.size) log.push('识别到宿主参数变量：' + Array.from(hostVars).join('、'));
+
+    // 2) 删除条件里引用宿主变量的 if 守卫（throw / return 等）
+    const ranges = [];
+    const ifRe = /\bif\s*\(/g;
+    let mm;
+    while ((mm = ifRe.exec(code))) {
+      const condStart = mm.index + mm[0].length - 1;
+      const condEnd = findBalanced(code, condStart);
+      if (condEnd === -1) continue;
+      const cond = code.slice(condStart, condEnd + 1);
+      let isHost = /__annie/i.test(cond);
+      if (!isHost) {
+        for (const v of hostVars) {
+          if (new RegExp('\\b' + v + '\\b').test(cond)) { isHost = true; break; }
+        }
+      }
+      if (!isHost) continue;
+      let i = condEnd + 1;
+      while (i < code.length && /\s/.test(code[i])) i++;
+      let stmtEnd;
+      if (code[i] === '{') stmtEnd = findBalanced(code, i);
+      else {
+        const semi = code.indexOf(';', condEnd);
+        stmtEnd = semi === -1 ? code.length - 1 : semi;
+      }
+      if (stmtEnd === -1) continue;
+      ranges.push([mm.index, stmtEnd + 1]);
+    }
+    // 去掉被外层范围包含的重复项
+    ranges.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+    const merged = [];
+    for (const r of ranges) {
+      if (merged.length && r[0] >= merged[merged.length - 1][0] && r[1] <= merged[merged.length - 1][1]) continue;
+      merged.push(r);
+    }
+    for (let k = merged.length - 1; k >= 0; k--) {
+      code = code.slice(0, merged[k][0]) + '/* [转换器] 已移除宿主检查 */' + code.slice(merged[k][1]);
+      patched++;
+    }
+
+    // 3) 宿主指纹标记（HOST_OK 之类）直接放行
+    code = code.replace(
+      /([A-Za-z0-9_$]+)\s*=\s*!!\s*(?:globalThis\s*\.\s*)?lx\s*(?:\[\s*(['"])__annie[A-Za-z0-9_$]*\2\s*\]|\.\s*__annie[A-Za-z0-9_$]*)/g,
+      function (all, name) {
+        patched++;
+        log.push('宿主指纹标记 ' + name + ' 已放行');
+        return name + '=!![]';
+      }
+    );
+
+    // 4) 心跳函数体替换为直接返回成功
+    const hbIdx = code.search(/["'`]\/heartbeat["'`]/);
+    if (hbIdx !== -1) {
+      const defs = findFunctionDefs(code);
+      const enclosing = defs
+        .filter(function (d) { return d.start < hbIdx && d.bodyEnd > hbIdx; })
+        .sort(function (a, b) { return (a.bodyEnd - a.start) - (b.bodyEnd - b.start); })[0];
+      if (enclosing) {
+        code = code.slice(0, enclosing.bodyStart + 1) + 'return !![];' + code.slice(enclosing.bodyEnd);
+        patched++;
+        log.push('心跳函数 ' + enclosing.name + ' 已改为直接返回成功');
+      }
+    }
+
+    // 5) 运行门禁变量（ATTESTED 之类）初始值放行
+    const seen = new Set();
+    const toFix = [];
+    const falseInitRe = /\b([A-Za-z0-9_$]+)\s*=\s*!\[\]/g;
+    let fm;
+    while ((fm = falseInitRe.exec(code))) {
+      const name = fm[1];
+      if (seen.has(name)) continue;
+      seen.add(name);
+      if (new RegExp('if\\s*\\(\\s*!' + name + '\\s*\\)').test(code)) toFix.push(name);
+    }
+    for (const name of toFix) {
+      code = code.replace(new RegExp('\\b' + name + '\\s*=\\s*!\\[\\]'), name + '=!![]');
+      patched++;
+      log.push('运行门禁变量 ' + name + ' 已放行');
+    }
+
+    const leftover = (code.match(/__annie/g) || []).length;
+    if (leftover) log.push('仍有 ' + leftover + ' 处 __annie 引用（宿主参数声明本身，不影响运行）');
+
+    return { code: code, count: patched };
+  }
+
+  // ---------------- 宿主差异补丁 ----------------
+
+  // 洛雪把部分歌曲 ID 放在 musicInfo.meta 里，而安妮系脚本只读顶层；
+  // 在 request 处理器入口把 meta 的非空字段提升到顶层，不影响已有字段。
+  function injectMusicInfoFix(code, log) {
+    const onRe = /\bon\s*\(\s*EVENT_NAMES\s*\[\s*(['"])request\1\s*\]\s*,\s*/;
+    const m = onRe.exec(code);
+    if (!m) return { code: code, injected: false };
+    const headEnd = m.index + m[0].length;
+    const rest = code.slice(headEnd);
+
+    let paramText = '';
+    let headLen = 0;
+    let mm;
+    if ((mm = rest.match(/^(?:async\s+)?\(([^)]*)\)\s*=>/))) {
+      paramText = mm[1];
+      headLen = mm[0].length;
+    } else if ((mm = rest.match(/^(?:async\s+)?function\s*\(([^)]*)\)/))) {
+      paramText = mm[1];
+      headLen = mm[0].length;
+    } else if ((mm = rest.match(/^(?:async\s+)?([A-Za-z0-9_$]+)\s*=>/))) {
+      paramText = mm[1];
+      headLen = mm[0].length;
+    } else {
+      return { code: code, injected: false };
+    }
+
+    const braceRel = rest.indexOf('{', headLen);
+    if (braceRel === -1) return { code: code, injected: false };
+    const bodyBrace = headEnd + braceRel;
+
+    const p = paramText.trim();
+    let access = null;
+    const destruct = /^\{([\s\S]*)\}$/.exec(p);
+    if (destruct) {
+      const inner = destruct[1];
+      const kv = /\binfo\s*:\s*([A-Za-z0-9_$]+)/.exec(inner);
+      if (kv) access = kv[1];
+      else if (/(^|,)\s*info\s*(,|$)/.test(inner)) access = 'info';
+    } else if (/^[A-Za-z0-9_$]+$/.test(p)) {
+      access = p + '.info';
+    }
+    if (!access) return { code: code, injected: false };
+
+    const stmt = '/* [转换器] 兼容洛雪：把 meta 字段提升到 musicInfo 顶层 */' +
+      '(function(m){if(m&&m.meta&&typeof m.meta==="object"){for(var k in m.meta){if(m[k]==null)m[k]=m.meta[k];}}})((' +
+      access + ')&&(' + access + ').musicInfo);';
+
+    code = code.slice(0, bodyBrace + 1) + stmt + code.slice(bodyBrace + 1);
+    log.push('已注入 musicInfo 字段兼容层（meta → 顶层）');
+    return { code: code, injected: true };
+  }
+
+  // 原版 httpFetch 会把 request 回调的第三个参数（body）写回 resp.body；
+  // 洛雪的回调只有两个参数，会得到 undefined 并覆盖掉宿主给出的响应体。
+  // 改成「仅当新值非空才赋值」的表达式形式，两套宿主都安全。
+  function patchResponseBody(code, log) {
+    let count = 0;
+    code = code.replace(
+      /([A-Za-z0-9_$]+)\s*\[\s*(['"])body\2\s*\]\s*=\s*([A-Za-z0-9_$]+)(?!\s*[=])/g,
+      function (all, obj, q, rhs) {
+        count++;
+        return '(' + rhs + '==null?0:' + obj + '["body"]=' + rhs + ')';
+      }
+    );
+    code = code.replace(
+      /([A-Za-z0-9_$]+)\.body\s*=\s*([A-Za-z0-9_$]+)(?!\s*[=])/g,
+      function (all, obj, rhs) {
+        count++;
+        return '(' + rhs + '==null?0:' + obj + '.body=' + rhs + ')';
+      }
+    );
+    if (count) log.push('HTTP 响应赋值处理：' + count + ' 处不再用空值覆盖宿主响应');
+    return { code: code, count: count };
+  }
+
+  // ---------------- 轻量格式化 ----------------
+
+  function prettyPrint(code) {
+    let out = '';
+    let i = 0;
+    const n = code.length;
+    let depth = 0;
+    const ind = function () { return '  '.repeat(Math.max(depth, 0)); };
+
+    while (i < n) {
+      const c = code[i];
+      const c2 = i + 1 < n ? code[i + 1] : '';
+
+      if (c === '"' || c === "'") {
+        const end = skipQuoted(code, i);
+        out += code.slice(i, end + 1);
+        i = end + 1;
+        continue;
+      }
+      if (c === '`') {
+        const end = skipTemplate(code, i);
+        out += code.slice(i, end + 1);
+        i = end + 1;
+        continue;
+      }
+      if (c === '/' && c2 === '/') {
+        const end = skipLineComment(code, i);
+        out += code.slice(i, end + 1);
+        i = end + 1;
+        if (i < n && code[i] === '\n') {
+          out += '\n' + ind();
+          i++;
+        } else if (i < n) {
+          out += '\n' + ind();
+        }
+        continue;
+      }
+      if (c === '/' && c2 === '*') {
+        const end = skipBlockComment(code, i);
+        out += code.slice(i, end + 1);
+        i = end + 1;
+        continue;
+      }
+      if (c === '/' && isRegexStart(code, i)) {
+        const end = skipRegex(code, i);
+        out += code.slice(i, end + 1);
+        i = end + 1;
+        continue;
+      }
+      if (c === '{') {
+        depth++;
+        out += '{';
+        i++;
+        while (i < n && /\s/.test(code[i])) i++;
+        out += '\n' + ind();
+        continue;
+      }
+      if (c === '}') {
+        depth = Math.max(depth - 1, 0);
+        out = out.replace(/\s+$/, '');
+        out += '\n' + ind() + '}';
+        i++;
+        while (i < n && /\s/.test(code[i])) i++;
+        if (code[i] === ';') { out += ';'; i++; }
+        out += '\n' + ind();
+        continue;
+      }
+      if (c === ';') {
+        out += ';\n' + ind();
+        i++;
+        while (i < n && /\s/.test(code[i])) i++;
+        continue;
+      }
+      out += c;
+      i++;
+    }
+    return out;
+  }
+
+  // ---------------- 头注释 ----------------
+
+  function buildHeader(meta) {
+    const name = (meta.name || '安妮音源') + ' 洛雪版';
+    const desc = (meta.description || '安妮音源转换产物') + '（由浏览器转换器生成）';
+    const version = meta.version || '1.0.0';
+    const author = meta.author || '';
+    const lines = [
+      '/**',
+      ' * @name ' + name,
+      ' * @description ' + desc,
+      ' * @version ' + version,
+      ' * @author ' + author,
+      ' */',
+      '',
+    ];
+    return lines.join('\n');
+  }
+
+  // ---------------- 主流程 ----------------
+
+  function convert(text) {
+    const logs = [];
+    const meta = parseMeta(text);
+    if (meta.name || meta.version) {
+      logs.push('读取到头部信息：' + [meta.name, meta.version ? 'v' + meta.version : '', meta.author].filter(Boolean).join(' · '));
+    } else {
+      logs.push('未找到 #@ 头部信息，使用默认名称');
+    }
+
+    let code = String(text).replace(/﻿/g, '').replace(/^#@.*$/gm, '');
+
+    const deob = deobfuscate(code, logs);
+    code = deob.code;
+
+    const patched = patchHostLock(code, logs);
+    code = patched.code;
+
+    const injected = injectMusicInfoFix(code, logs);
+    code = injected.code;
+
+    const respFix = patchResponseBody(code, logs);
+    code = respFix.code;
+
+    let formatted = false;
+    try {
+      const pretty = prettyPrint(code);
+      new Function(pretty);
+      code = pretty;
+      formatted = true;
+      logs.push('代码已格式化');
+    } catch (e) {
+      logs.push('格式化后编译失败，保留原始排版');
+    }
+
+    let ok = true;
+    let syntaxError = '';
+    try {
+      new Function(code);
+    } catch (e) {
+      ok = false;
+      syntaxError = e.message;
+      logs.push('语法校验失败：' + syntaxError);
+    }
+
+    const sourceKeys = ['kg', 'tx', 'kw', 'wy'].filter(function (k) {
+      return code.indexOf("'" + k + "'") !== -1 || code.indexOf('"' + k + '"') !== -1;
+    });
+
+    return {
+      ok: ok,
+      syntaxError: syntaxError,
+      meta: meta,
+      output: buildHeader(meta) + code.replace(/^\s+/, ''),
+      logs: logs,
+      stats: {
+        replaced: deob.replaced,
+        patched: patched.count,
+        formatted: formatted,
+        sources: sourceKeys,
+      },
+    };
+  }
+
+  global.AnnieConverter = { convert: convert };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const core = window.AnnieConverter;
+  const $ = function (id) { return document.getElementById(id); };
+
+  let currentFile = null;
+  let currentText = '';
+  let lastOutput = '';
+  let lastName = '洛雪兼容版';
+
+  function fmtSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function safeName(name) {
+    return String(name || '安妮音源').replace(/[\\/:*?"<>|]/g, ' ').trim() || '安妮音源';
+  }
+
+  const drop = $('drop');
+  const fileInput = $('fileInput');
+
+  function pick() { fileInput.click(); }
+
+  drop.addEventListener('click', pick);
+  drop.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+  fileInput.addEventListener('change', function (e) {
+    const f = e.target.files && e.target.files[0];
+    if (f) loadFile(f);
+  });
+
+  function loadFile(file) {
+    hideAll();
+    const reader = new FileReader();
+    reader.onload = function () {
+      currentText = String(reader.result || '');
+      currentFile = file;
+      lastName = safeName(file.name.replace(/\.js$/i, '').replace(/\s*(洛雪兼容版|洛雪版)$/, '')) + ' 洛雪兼容版';
+      const meta = core ? null : null;
+      $('fname').textContent = file.name;
+      const probe = currentText.match(/^#@(name|version|author)\s+(.+)$/gm) || [];
+      const bits = [fmtSize(file.size), (currentText.split(/\r?\n/).length) + ' 行'];
+      if (probe.length) bits.push(probe.map(function (l) { return l.replace(/^#@/, ''); }).join(' · '));
+      $('fmeta').textContent = bits.join(' · ');
+      $('fileCard').hidden = false;
+      $('convertBtn').disabled = false;
+      $('convertBtn').textContent = '开始转换';
+    };
+    reader.onerror = function () { showError('读取文件失败，请重试。'); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function hideAll() {
+    $('result').hidden = true;
+    $('errorBox').hidden = true;
+  }
+
+  function showError(msg) {
+    $('errorBox').textContent = msg;
+    $('errorBox').hidden = false;
+  }
+
+  $('convertBtn').addEventListener('click', function () {
+    if (!currentFile) return;
+    hideAll();
+    const btn = $('convertBtn');
+    btn.disabled = true;
+    btn.textContent = '正在转换…';
+
+    setTimeout(function () {
+      try {
+        const result = core.convert(currentText);
+        if (!result.ok) {
+          showError('转换产物的语法校验没有通过：' + result.syntaxError + '。这个文件可能不是安妮音源，或版本结构有较大变化。');
+        } else {
+          render(result);
+        }
+      } catch (e) {
+        showError('转换过程出错：' + (e && e.message ? e.message : e));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '重新转换';
+      }
+    }, 30);
+  });
+
+  function render(result) {
+    lastOutput = result.output;
+
+    const stats = $('stats');
+    stats.textContent = '';
+    const rows = [
+      ['字符串去混淆', result.stats.replaced ? result.stats.replaced + ' 处' : '未检测到混淆'],
+      ['宿主检查处理', result.stats.patched + ' 处'],
+      ['代码格式化', result.stats.formatted ? '已格式化' : '保留原排版'],
+      ['识别到的音源', result.stats.sources.length ? result.stats.sources.join(' / ') : '未识别'],
+    ];
+    rows.forEach(function (row) {
+      const li = document.createElement('li');
+      const k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = row[0];
+      const v = document.createElement('span');
+      v.className = 'v';
+      v.textContent = row[1];
+      li.appendChild(k);
+      li.appendChild(v);
+      stats.appendChild(li);
+    });
+
+    $('logText').textContent = result.logs.join('\n');
+
+    const lines = lastOutput.split('\n');
+    const previewLimit = 400;
+    $('preview').textContent = lines.slice(0, previewLimit).join('\n') +
+      (lines.length > previewLimit ? '\n…（共 ' + lines.length + ' 行，完整内容见下载文件）' : '');
+
+    $('result').hidden = false;
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  $('downloadBtn').addEventListener('click', function () {
+    const blob = new Blob([lastOutput], { type: 'text/javascript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = lastName + '.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    const btn = $('copyBtn');
+    const done = function () {
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = '复制代码'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastOutput).then(done, function () { showError('复制失败，请手动从预览区选中复制。'); });
+    } else {
+      showError('当前浏览器不支持自动复制，请手动从预览区选中复制。');
+    }
+  });
+})();
+</script>
+</body>
+</html>
