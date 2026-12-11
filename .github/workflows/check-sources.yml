@@ -166,3 +166,32 @@ jobs:
             # 不强推；main 若在检测期间被其他提交推进，此轮保留远端现状。
             git push origin HEAD:refs/heads/main
           fi
+
+  notify:
+    name: 失败邮件告警
+    needs: [sync, check, publish]
+    # 任一前置任务失败时发送告警；跳过（skipped）不算失败。
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 发送失败告警邮件
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SMTP_163_TOKEN: ${{ secrets.SMTP_163_TOKEN }}
+          ALERT_TO: ${{ secrets.ALERT_TO }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          SYNC_RESULT: ${{ needs.sync.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+        run: node scripts/notify-failure.mjs

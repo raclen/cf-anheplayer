@@ -31,21 +31,23 @@ def make_zip(files):
     return stream.getvalue()
 
 
-def fake_upstream(archive, *, advertised=None):
+def fake_upstream(archive, *, advertised=None, tag=TAG, asset_name=None):
     advertised = archive if advertised is None else advertised
+    asset_name = asset_name or f"{tag}.zip"
+    zip_url = f"https://github.com/{mirror.UPSTREAM}/releases/download/{tag}/{asset_name}"
     checksum = hashlib.sha256(advertised).hexdigest()
     metadata = {
-        "tag_name": TAG,
+        "tag_name": tag,
         "draft": False,
         "prerelease": False,
         "assets": [{
-            "name": f"{TAG}.zip", "state": "uploaded", "size": len(advertised),
-            "digest": f"sha256:{checksum}", "browser_download_url": ZIP_URL,
+            "name": asset_name, "state": "uploaded", "size": len(advertised),
+            "digest": f"sha256:{checksum}", "browser_download_url": zip_url,
         }],
     }
-    responses = {mirror.LATEST_URL: json.dumps(metadata).encode(), ZIP_URL: archive}
+    responses = {mirror.LATEST_URL: json.dumps(metadata).encode(), zip_url: archive}
     fetch = Mock(side_effect=lambda url, _limit: responses[url])
-    return fetch, {"tag": TAG, "sha256": checksum}
+    return fetch, {"tag": tag, "sha256": checksum}
 
 
 def valid_archive(new=b"// v2", quality=b"// quality"):
@@ -101,6 +103,32 @@ class SyncReleaseTest(unittest.TestCase):
         fetch.assert_called_once_with(mirror.LATEST_URL, 1024 * 1024)
         self.assertEqual(self.tree(), before)
 
+    def test_asset_name_and_zip_root_may_differ_from_tag(self):
+        # 上游曾出现标签 V120609 与资产 V261209.zip 不一致，包内顶层目录以资产名为准。
+        tag, root = "V120609", "V261209"
+        archive = make_zip([
+            (GbkZipInfo(f"{root}/一般/一般音源.js"), b"// new"),
+            (f"{root}/优质/优质音源.js", b"// quality"),
+        ])
+        fetch, baseline = fake_upstream(archive, tag=tag, asset_name=f"{root}.zip")
+        mirror.sync(self.sources, fetch=fetch)
+        self.assertEqual(json.loads(self.marker.read_bytes()), baseline)
+        self.assertEqual(baseline["tag"], tag)
+        self.assertEqual(self.tree()["一般/一般音源.js"], b"// new")
+
+    def test_zip_asset_must_be_unique(self):
+        metadata = {
+            "tag_name": TAG,
+            "draft": False,
+            "prerelease": False,
+            "assets": [
+                {"name": f"{TAG}.zip", "state": "uploaded"},
+                {"name": "extra.zip", "state": "uploaded"},
+            ],
+        }
+        with self.assertRaisesRegex(ValueError, "唯一"):
+            mirror.release_asset(metadata)
+
     def test_dry_run_does_not_write_and_same_tag_with_new_digest_resyncs(self):
         first, previous = fake_upstream(valid_archive())
         mirror.sync(self.sources, fetch=first)
@@ -142,7 +170,7 @@ class SyncReleaseTest(unittest.TestCase):
         link.external_attr = stat.S_IFLNK << 16
         cases = [
             ([valid], "两类均非空"),
-            ([valid, quality, ("unrelated/readme.txt", b"unexpected root")], "标签目录"),
+            ([valid, quality, ("unrelated/readme.txt", b"unexpected root")], "顶层目录"),
             ([valid, quality, (f"{TAG}/一般/NEW.js", b"duplicate")], "重复路径"),
             ([valid, quality, (link, b"not a regular file")], "非普通文件"),
         ]

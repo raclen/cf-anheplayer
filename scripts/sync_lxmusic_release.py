@@ -49,15 +49,24 @@ def release_asset(release):
     if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", tag):
         raise ValueError("上游 Release 标签格式无效")
 
-    name = f"{tag}.zip"
     assets = release.get("assets")
     if not isinstance(assets, list):
         raise ValueError("上游 Release 未返回资产清单")
-    matching = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
+    # 上游标签与 ZIP 资产名可能不一致（如标签 V120609 对应 V261209.zip），
+    # 因此以唯一的 ZIP 资产名为准，并用它校验包内顶层目录。
+    matching = [
+        asset
+        for asset in assets
+        if isinstance(asset, dict) and isinstance(asset.get("name"), str) and asset["name"].endswith(".zip")
+    ]
     if len(matching) != 1 or matching[0].get("state") != "uploaded":
-        raise ValueError(f"上游未提供唯一且已上传的 {name}")
+        raise ValueError("上游未提供唯一且已上传的 ZIP 资产")
 
     asset = matching[0]
+    name = asset["name"]
+    root = name.removesuffix(".zip")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", root):
+        raise ValueError("上游 ZIP 资产名格式无效")
     url = f"https://github.com/{UPSTREAM}/releases/download/{tag}/{name}"
     digest, size = asset.get("digest"), asset.get("size")
     if (
@@ -68,10 +77,10 @@ def release_asset(release):
         or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
     ):
         raise ValueError("上游 ZIP 的下载地址、大小或 SHA-256 无效")
-    return {"tag": tag, "sha256": digest.removeprefix("sha256:")}, url, size
+    return {"tag": tag, "sha256": digest.removeprefix("sha256:")}, url, size, root
 
 
-def read_snapshot(data, tag):
+def read_snapshot(data, root):
     snapshot = {category: {} for category in CATEGORIES}
     seen = set()
     # 上游旧包未置 UTF-8 标志，使用 GBK；Python 对带 UTF-8 标志的条目仍按 UTF-8 解码。
@@ -84,7 +93,7 @@ def read_snapshot(data, tag):
             name = entry.orig_filename
             is_dir = name.endswith("/")
             parts = name.removesuffix("/").split("/")
-            if parts[0] != tag or any(
+            if parts[0] != root or any(
                 not part
                 or part.endswith((".", " "))
                 or len(part.encode("utf-8")) > 255
@@ -92,7 +101,7 @@ def read_snapshot(data, tag):
                 or PureWindowsPath(part).is_reserved()
                 for part in parts
             ):
-                raise ValueError("ZIP 中的路径非法，或不在 Release 标签目录下")
+                raise ValueError("ZIP 中的路径非法，或不在 ZIP 资产名对应的顶层目录下")
 
             kind = stat.S_IFMT(entry.external_attr >> 16)
             key = tuple(normalize("NFC", part).casefold() for part in parts)
@@ -134,7 +143,7 @@ def sync(sources_dir, *, dry_run=False, fetch=fetch_bytes):
     if baseline.is_symlink() or (baseline.exists() and not baseline.is_file()):
         raise ValueError("同步基线必须是普通文件")
     previous = json.loads(baseline.read_text(encoding="utf-8")) if baseline.exists() else None
-    current, url, size = release_asset(json.loads(fetch(LATEST_URL, 1024 * 1024)))
+    current, url, size, root = release_asset(json.loads(fetch(LATEST_URL, 1024 * 1024)))
     tag = current["tag"]
     if current == previous and not dry_run:
         print(f"[lxmusic] {tag} 标签与 SHA-256 未变化，跳过 ZIP 下载")
@@ -143,7 +152,7 @@ def sync(sources_dir, *, dry_run=False, fetch=fetch_bytes):
     data = fetch(url, size)
     if len(data) != size or hashlib.sha256(data).hexdigest() != current["sha256"]:
         raise ValueError("ZIP 大小或 SHA-256 与 Release 元数据不一致")
-    snapshot = read_snapshot(data, tag)
+    snapshot = read_snapshot(data, root)
     writes, removals = plan_mirror(sources_dir, snapshot)
 
     if not dry_run:

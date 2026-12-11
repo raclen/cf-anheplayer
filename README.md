@@ -58,6 +58,7 @@ pnpm preview   # 预览构建产物
 - 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
 - GitHub Actions（`.github/workflows/check-sources.yml`）配置为每 4 小时检查一次，也可手动运行。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。
 - 发现更新后，先校验 ZIP（兼容 GBK 中文文件名），再检测更新后的音源。独立的发布任务把音源和检测结果一并提交到 `main`，Cloudflare Pages 随之重新构建。上游下载或校验失败时，本轮不提交，保留原有线上数据。
+- 上游标签与 ZIP 资产名不一致时，以唯一的 ZIP 资产名及其包内顶层目录为准（例如标签 `V120609` 对应 `V261209.zip`）。任一任务失败后，`notify` 任务会通过 Resend 发送告警邮件，未配置时回退 163 SMTP；凭据来自仓库 Secrets `RESEND_API_KEY` 或 `SMTP_163_TOKEN`。
 
 ```bash
 # 预览上游同步差异，不写入文件（使用 Python 3.12，与 Actions 一致）
