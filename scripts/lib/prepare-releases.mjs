@@ -2,11 +2,13 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+const DESKTOP_REPOS = ["AnhePlayer-Desktop", "AnhePlayer"];
 const REPOS = {
   pc: {
     owner: "raclen",
-    // 桌面端已迁移到独立仓库；旧 raclen/AnhePlayer 仅保留历史 Release
+    // 桌面端已迁移到独立仓库；旧仓库仍保留历史 Release 下载量，统计时需要合并
     repo: "AnhePlayer-Desktop",
+    historyRepo: "AnhePlayer",
     defaultVersion: "1.0.30",
   },
   mobile: {
@@ -46,17 +48,22 @@ function newerDesktopAsset(candidate, previous) {
   for (let i = 0; i < newer.length; i++) {
     if (newer[i] !== older[i]) return newer[i] > older[i];
   }
-  // 同版本优先用稳定标签下的已上传资产；仍由网站标注 Linux/macOS 内测。
-  return !candidate.prerelease && previous.prerelease;
+  // 同版本优先用稳定标签，仍由网站标注 Linux/macOS 内测。
+  if (candidate.prerelease !== previous.prerelease) return !candidate.prerelease;
+  // 同版本同类型优先保留新仓库的下载链接，旧仓库只补充历史次数。
+  const candidateRepo = DESKTOP_REPOS.indexOf(candidate.repo);
+  const previousRepo = DESKTOP_REPOS.indexOf(previous.repo);
+  return candidateRepo >= 0 && previousRepo >= 0 && candidateRepo < previousRepo;
 }
 
-function uploadedAsset(asset, tag, name) {
-  const expected = `https://github.com/raclen/AnhePlayer-Desktop/releases/download/${tag}/${name}`;
-  return asset?.state === "uploaded" && asset.name === name && asset.browser_download_url === expected &&
+function uploadedAsset(asset, tag, name, repos = [DESKTOP_REPOS[0]]) {
+  const expected = repos.map((repo) =>
+    `https://github.com/raclen/${repo}/releases/download/${tag}/${name}`);
+  return asset?.state === "uploaded" && asset.name === name && expected.includes(asset.browser_download_url) &&
     Number.isSafeInteger(asset.size) && asset.size > 0;
 }
 
-export function selectDesktopAssets(releases) {
+export function selectDesktopAssets(releases, repos = DESKTOP_REPOS) {
   const selected = {};
   const totalDownloads = Object.fromEntries(Object.keys(desktopPackages).map((id) => [id, 0]));
   for (const release of releases) {
@@ -68,9 +75,9 @@ export function selectDesktopAssets(releases) {
       for (const asset of release.assets || []) {
         const version = /^AnhePlayer_(\d+\.\d+\.\d+)_/.exec(asset?.name)?.[1];
         if (!version || stableVersion && version !== stableVersion ||
-            !uploadedAsset(asset, tag, `AnhePlayer_${version}_${suffix}`)) continue;
+            !uploadedAsset(asset, tag, `AnhePlayer_${version}_${suffix}`, repos)) continue;
         const candidate = {
-          tag, version, prerelease: !!release.prerelease,
+          tag, version, repo: release.repo, prerelease: !!release.prerelease,
           publishedAt: release.published_at,
           name: asset.name,
           size: asset.size,
@@ -133,6 +140,29 @@ async function fetchRepoReleases(owner, repo) {
   return releases;
 }
 
+// 汇总新旧仓库的历代安装包下载量；更新器附属文件单独统计，不对外展示
+export function collectDownloadStats(releases, historyReleases = [], includeDesktopBeta = false) {
+  const stats = { totalDownloads: 0, updaterDownloads: 0, desktopBetaDownloads: {} };
+  for (const rel of [...releases, ...historyReleases]) {
+    if (rel.draft || !Array.isArray(rel.assets)) continue;
+    // 内测不走最新正式版；按发布标签和文件名记录，避免混用其他安装包的次数。
+    const isDesktopBeta = includeDesktopBeta && rel.prerelease && rel.tag_name?.startsWith("desktop-beta-");
+    const betaDownloads = isDesktopBeta ? (stats.desktopBetaDownloads[rel.tag_name] = {}) : null;
+    for (const asset of rel.assets) {
+      const count = asset.download_count || 0;
+      if (isUpdaterArtifact(asset.name)) {
+        stats.updaterDownloads += count;
+      } else {
+        stats.totalDownloads += count;
+        if (betaDownloads && asset.state === "uploaded" && Number.isSafeInteger(asset.download_count) && count >= 0) {
+          betaDownloads[asset.name] = (betaDownloads[asset.name] ?? 0) + count;
+        }
+      }
+    }
+  }
+  return stats;
+}
+
 export async function prepareReleases(root) {
   const cachePath = path.join(root, "src", "data", "releases-cache.json");
   let existing = null;
@@ -159,27 +189,25 @@ export async function prepareReleases(root) {
         continue;
       }
 
-      // 汇总历史所有正式版本的安装包下载量；更新器附属文件单独统计，不对外展示
-      let totalDownloads = 0;
-      let updaterDownloads = 0;
-      const desktopBetaDownloads = {};
-      for (const rel of releases) {
-        if (rel.draft || !Array.isArray(rel.assets)) continue;
-        // 内测不走最新正式版；按发布标签和文件名记录，避免混用其他安装包的次数。
-        const isDesktopBeta = key === "pc" && !rel.draft && rel.prerelease && rel.tag_name?.startsWith("desktop-beta-");
-        const betaDownloads = isDesktopBeta ? (desktopBetaDownloads[rel.tag_name] = {}) : null;
-        for (const asset of rel.assets) {
-          const count = asset.download_count || 0;
-          if (isUpdaterArtifact(asset.name)) {
-            updaterDownloads += count;
-          } else {
-            totalDownloads += count;
-            if (betaDownloads && asset.state === "uploaded" && Number.isSafeInteger(asset.download_count) && count >= 0) {
-              betaDownloads[asset.name] = count;
-            }
-          }
-        }
+      const historyReleases = config.historyRepo
+        ? await fetchRepoReleases(config.owner, config.historyRepo)
+        : [];
+      if (config.historyRepo && (!Array.isArray(historyReleases) || historyReleases.length === 0)) {
+        throw new Error(`${config.historyRepo} 返回空 releases 列表`);
       }
+
+      // 汇总历史所有正式版本的安装包下载量；桌面端同时合并旧仓库，下载链接仍取新仓库。
+      const { totalDownloads, updaterDownloads, desktopBetaDownloads } = collectDownloadStats(
+        releases,
+        historyReleases,
+        key === "pc"
+      );
+      const allReleases = config.historyRepo
+        ? [
+            ...releases.map((r) => ({ ...r, repo: config.repo })),
+            ...historyReleases.map((r) => ({ ...r, repo: config.historyRepo })),
+          ]
+        : releases;
 
       // 获取最新非 draft 的 release（优先非 prerelease）
       const latestRelease = key === "pc" ? selectWindowsRelease(releases) :
@@ -198,15 +226,18 @@ export async function prepareReleases(root) {
 
       result[key] = {
         repo: `${config.owner}/${config.repo}`,
+        ...(config.historyRepo ? { historyRepo: `${config.owner}/${config.historyRepo}` } : {}),
         tag,
         version,
         publishedAt: latestRelease.published_at || latestRelease.created_at,
         totalDownloads,
         assets,
-        ...(key === "pc" ? { desktopBetaDownloads, desktopBetaAssets: selectDesktopAssets(releases) } : {}),
+        ...(key === "pc"
+          ? { desktopBetaDownloads, desktopBetaAssets: selectDesktopAssets(allReleases) }
+          : {}),
       };
       console.log(
-        `[releases] ${key} 同步成功: ${tag}, 全版本安装包累计下载量: ${totalDownloads}（更新器附属文件 ${updaterDownloads} 次未计入）, assets 数量: ${assets.length}`
+        `[releases] ${key} 同步成功: ${tag}, 全版本安装包累计下载量: ${totalDownloads}${config.historyRepo ? `（含 ${config.historyRepo} 历史下载）` : ""}（更新器附属文件 ${updaterDownloads} 次未计入）, assets 数量: ${assets.length}`
       );
     } catch (err) {
       console.warn(

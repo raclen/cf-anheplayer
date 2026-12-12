@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { selectDesktopAssets } from './prepare-releases.mjs';
+import { collectDownloadStats, selectDesktopAssets } from './prepare-releases.mjs';
 
-const release = (tag, version, suffixes, options = {}) => ({
-  tag_name: tag, draft: false, prerelease: false, published_at: '2026-12-08T11:00:00Z',
-  assets: suffixes.map((suffix) => {
-    const name = `AnhePlayer_${version}_${suffix}`;
-    return { name, state: 'uploaded', size: 100, download_count: 0,
-      digest: `sha256:${'a'.repeat(64)}`, browser_download_url: `https://github.com/raclen/AnhePlayer-Desktop/releases/download/${tag}/${name}` };
-  }), ...options,
-});
+const release = (tag, version, suffixes, options = {}) => {
+  const { repo = 'AnhePlayer-Desktop', ...rest } = options;
+  return {
+    tag_name: tag, draft: false, prerelease: false, published_at: '2026-12-08T11:00:00Z',
+    assets: suffixes.map((suffix) => {
+      const name = `AnhePlayer_${version}_${suffix}`;
+      return { name, state: 'uploaded', size: 100, download_count: 0,
+        digest: `sha256:${'a'.repeat(64)}`, browser_download_url: `https://github.com/raclen/${repo}/releases/download/${tag}/${name}` };
+    }), repo, ...rest,
+  };
+};
 
 test('按架构独立选择已上传的最新预览包，不选草稿和更新器附件', () => {
   const windows = release('v1.0.71', '1.0.71', ['x64-setup.exe', 'aarch64.app.tar.gz']);
@@ -101,4 +104,38 @@ test('历史包统计缺失或非法时不展示部分累计，也不影响另�
     assert.equal(assets['desktop-linux'].downloadCount, 1);
     assert.equal(assets['desktop-macos'].totalDownloads, 3);
   }
+});
+
+test('累计下载同时覆盖新仓库和旧仓库历史，更新器附件不重复计入', () => {
+  const current = release('v1.0.89', '1.0.89', ['x64-setup.exe', 'latest.json'], { repo: 'AnhePlayer-Desktop' });
+  const legacy = release('v1.0.88', '1.0.88', ['x64-setup.exe', 'x64-setup.exe.sig'], { repo: 'AnhePlayer' });
+  current.assets[0].download_count = 2;
+  current.assets[1].download_count = 7;
+  legacy.assets[0].download_count = 4000;
+  legacy.assets[1].download_count = 9;
+  const stats = collectDownloadStats([current], [legacy]);
+  assert.equal(stats.totalDownloads, 4002);
+  assert.equal(stats.updaterDownloads, 16);
+});
+
+test('合并新旧仓库的历代安装包下载量，下载链接仍指向新仓库', () => {
+  const current = release('v1.0.89', '1.0.89', ['amd64.deb', 'aarch64.dmg'], { repo: 'AnhePlayer-Desktop' });
+  const legacy = release('v1.0.88', '1.0.88', ['amd64.deb', 'aarch64.dmg'], { repo: 'AnhePlayer' });
+  current.assets.forEach((asset) => { asset.download_count = 2; });
+  legacy.assets.forEach((asset) => { asset.download_count = 70; });
+  const assets = selectDesktopAssets([current, legacy]);
+  assert.equal(assets['desktop-linux'].totalDownloads, 72);
+  assert.equal(assets['desktop-macos'].totalDownloads, 72);
+  assert.match(assets['desktop-linux'].downloadUrl, /AnhePlayer-Desktop/);
+  assert.match(assets['desktop-macos'].downloadUrl, /AnhePlayer-Desktop/);
+});
+
+test('同版本跨仓库时优先新仓库下载链接，次数仍合并', () => {
+  const current = release('v1.0.89', '1.0.89', ['amd64.deb'], { repo: 'AnhePlayer-Desktop' });
+  const legacy = release('v1.0.89', '1.0.89', ['amd64.deb'], { repo: 'AnhePlayer' });
+  current.assets[0].download_count = 2;
+  legacy.assets[0].download_count = 4;
+  const asset = selectDesktopAssets([legacy, current])['desktop-linux'];
+  assert.equal(asset.totalDownloads, 6);
+  assert.match(asset.downloadUrl, /AnhePlayer-Desktop/);
 });

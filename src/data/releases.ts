@@ -11,6 +11,7 @@ export interface ReleaseAsset {
 
 export interface ReleaseItem {
   repo: string;
+  historyRepo?: string;
   tag: string;
   version: string;
   publishedAt?: string;
