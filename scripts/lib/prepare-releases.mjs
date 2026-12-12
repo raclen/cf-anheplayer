@@ -5,7 +5,8 @@ import path from "node:path";
 const REPOS = {
   pc: {
     owner: "raclen",
-    repo: "AnhePlayer",
+    // 桌面端已迁移到独立仓库；旧 raclen/AnhePlayer 仅保留历史 Release
+    repo: "AnhePlayer-Desktop",
     defaultVersion: "1.0.30",
   },
   mobile: {
@@ -50,7 +51,7 @@ function newerDesktopAsset(candidate, previous) {
 }
 
 function uploadedAsset(asset, tag, name) {
-  const expected = `https://github.com/raclen/AnhePlayer/releases/download/${tag}/${name}`;
+  const expected = `https://github.com/raclen/AnhePlayer-Desktop/releases/download/${tag}/${name}`;
   return asset?.state === "uploaded" && asset.name === name && asset.browser_download_url === expected &&
     Number.isSafeInteger(asset.size) && asset.size > 0;
 }

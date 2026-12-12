@@ -35,7 +35,7 @@
 <img src="https://img.meituan.net/content/1a7c6bc9cfc1c3f7dfa9a95d2a194cf0337799.png" width="720" alt="安禾播放器 PC 界面" />
 
 - 介绍与安装：https://anhe-player.cc.cd/
-- 源码仓库：https://github.com/raclen/AnhePlayer
+- 源码仓库：https://github.com/raclen/AnhePlayer-Desktop
 
 ---
 
@@ -115,7 +115,7 @@
 [img=720,488]https://img.meituan.net/content/1a7c6bc9cfc1c3f7dfa9a95d2a194cf0337799.png[/img]
 
 介绍与安装：[url]https://anhe-player.cc.cd/[/url]
-源码仓库：[url]https://github.com/raclen/AnhePlayer[/url]
+源码仓库：[url]https://github.com/raclen/AnhePlayer-Desktop[/url]
 
 [b]2. 移动端 (Android)[/b]
 
