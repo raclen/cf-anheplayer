@@ -7,7 +7,7 @@ const release = (tag, version, suffixes, options = {}) => ({
   assets: suffixes.map((suffix) => {
     const name = `AnhePlayer_${version}_${suffix}`;
     return { name, state: 'uploaded', size: 100, download_count: 0,
-      digest: `sha256:${'a'.repeat(64)}`, browser_download_url: `https://github.com/raclen/AnhePlayer/releases/download/${tag}/${name}` };
+      digest: `sha256:${'a'.repeat(64)}`, browser_download_url: `https://github.com/raclen/AnhePlayer-Desktop/releases/download/${tag}/${name}` };
   }), ...options,
 });
 

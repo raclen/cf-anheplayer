@@ -4,7 +4,8 @@
 // 新增/调整安装包时，只改这里，无需动模板。
 
 export const GITHUB_OWNER = "raclen";
-export const GITHUB_REPO = "AnhePlayer";
+// 桌面端已迁移到独立仓库；旧 raclen/AnhePlayer 仅保留历史 Release
+export const GITHUB_REPO = "AnhePlayer-Desktop";
 export const GITHUB_REPO_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 export const RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 export const RELEASES_LATEST_URL = `${RELEASES_URL}/latest`;
