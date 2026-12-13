@@ -1,9 +1,11 @@
 name: 洛雪音源状态检测
 
 on:
-  schedule:
-    # 每 4 小时执行一次；避开整点，减少 GitHub Actions 排队高峰
-    - cron: "17 */4 * * *"
+  # 定时调度改由 us-gcp 上的 lx-source-dispatch.timer 调 workflow_dispatch API 触发。
+  # GitHub 自带的 schedule 高峰期会被延迟，负载高时排队任务还会被直接丢弃：
+  # 实测 2026-10-20 至 2026-12-13 的 "17 */4" 应触发 321 次、实际只跑 141 次（44%），
+  # 最长断档 27.5 小时，因此不再使用 schedule。
+  # 该 VM 的脚本与说明在仓库外的 gcp/lx-source-dispatch/（gcp/ 已在 .gitignore 中）。
   workflow_dispatch:
 
 permissions:

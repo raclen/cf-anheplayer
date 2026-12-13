@@ -56,7 +56,7 @@ pnpm preview   # 预览构建产物
 - 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
 - 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
-- GitHub Actions（`.github/workflows/check-sources.yml`）配置为每 4 小时检查一次，也可手动运行。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。
+- 检测由 us-gcp 上的 systemd timer 每 4 小时调 `workflow_dispatch` API 触发 `.github/workflows/check-sources.yml`，也可在 Actions 页手动运行。GitHub 自带的 `schedule` 高峰期会被延迟甚至丢弃（实测命中率约 44%），因此不再使用。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。
 - 发现更新后，先校验 ZIP（兼容 GBK 中文文件名），再检测更新后的音源。独立的发布任务把音源和检测结果一并提交到 `main`，Cloudflare Pages 随之重新构建。上游下载或校验失败时，本轮不提交，保留原有线上数据。
 - 上游标签与 ZIP 资产名不一致时，以唯一的 ZIP 资产名及其包内顶层目录为准（例如标签 `V120609` 对应 `V261209.zip`）。任一任务失败后，`notify` 任务会通过 Resend 发送告警邮件，未配置时回退 163 SMTP；凭据来自仓库 Secrets `RESEND_API_KEY` 或 `SMTP_163_TOKEN`。
 
@@ -158,7 +158,7 @@ cf-anheplayer/
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 手动检查上游音源：在 GitHub **Actions → 洛雪音源状态检测 → Run workflow** 选 `main`。本地仍可用 `scripts/sync-sources.mjs` 从目录导入，注意它的 `--clean` 会扫描整个 `sources/`，可能删除非上游管理的音源，不用于自动同步。
 - 在线音源清单由 GitHub Actions 按上游 README 自动同步；手工改动会在下一轮被覆盖。上游新增音源时，只需在其 README 的「在线导入」补上 GitHub 原始链接与加速链接；本地离线预览可用 `python -B -X utf8 scripts/sync_pdone_remote.py --dry-run --readme-file <README 路径>`。
-- 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；GitHub Actions 每 4 小时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
+- 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；上面那轮每 4 小时的检测同时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
 - 站点域名变化时，同步修改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 地址。
 - 改分享图文案或配色：改 `scripts/generate-og.mjs` 的 `PAGES` 后运行 `node scripts/generate-og.mjs`，产物直接落在 `public/og/` 与 `public/og-image.png`。
