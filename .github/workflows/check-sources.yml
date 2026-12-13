@@ -112,6 +112,9 @@ jobs:
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
+        with:
+          # 推送冲突时要用 rebase 追平远端，浅克隆缺少共同祖先会让 rebase 失败
+          fetch-depth: 0
 
       - name: 下载音源更新
         if: needs.sync.outputs.source_artifact != ''
@@ -165,8 +168,26 @@ jobs:
             else
               git commit -m "chore: 同步上游洛雪音源并更新检测结果"
             fi
-            # 不强推；main 若在检测期间被其他提交推进，此轮保留远端现状。
-            git push origin HEAD:refs/heads/main
+            # 不强推。main 若在检测期间被外部提交推进（人工推送或上一轮刚写完），
+            # 直接 push 会被拒绝导致本轮数据白跑，因此变基到远端最新后重试。
+            # rebase 期间 ours 指远端、theirs 指本轮提交，-X theirs 表示冲突时
+            # 保留本轮数据（本轮检测刚结束，是最新的一次结果）。
+            for attempt in 1 2 3; do
+              if git push origin HEAD:refs/heads/main; then
+                echo "已推送到 main（第 $attempt 次尝试）"
+                break
+              fi
+              if [ "$attempt" = "3" ]; then
+                echo "推送连续 3 次被拒绝，本轮结果由下一轮检测覆盖" >&2
+                exit 1
+              fi
+              sleep $((attempt * 2))
+              if ! git pull --rebase -X theirs origin main; then
+                git rebase --abort || true
+                echo "变基失败，本轮不提交" >&2
+                exit 1
+              fi
+            done
           fi
 
   notify:
