@@ -19,11 +19,30 @@ import { getMobileRelease, getIosRelease } from "@/data/releases";
 import { absoluteUrl } from "@/utils/url";
 import { buildFaqLd } from "@/utils/seo";
 import { MOBILE_FAQ } from "@/data/faq";
+import songImg from "@/assets/screenshots/mobile/歌曲页.jpg";
+import searchImg from "@/assets/screenshots/mobile/搜索页.jpg";
+import playImg from "@/assets/screenshots/mobile/播放页.jpg";
+import eqImg from "@/assets/screenshots/mobile/音效页.jpg";
+import radioImg from "@/assets/screenshots/mobile/电台页.jpg";
+import rankingsImg from "@/assets/screenshots/mobile/排行榜.jpg";
+import extensionsImg from "@/assets/screenshots/mobile/扩展功能.jpg";
 
 const mobile = getMobileRelease();
 const ios = getIosRelease();
 const apkAsset = mobile.apkAsset;
 const legacyAsset = mobile.legacyAsset;
+
+const latestScreenshots = [
+  { image: playImg, title: "沉浸播放与歌词", alt: "AnhePlayer Android 播放器，展示 Nachdi Phira 的封面背景、歌词和播放控制", desc: "封面背景、歌词与播放控制融为一体" },
+  { image: radioImg, title: "在线电台", alt: "AnhePlayer Android 在线电台，展示最近播放、网络电台和分类入口", desc: "最近收听、网络电台与分类一目了然" },
+  { image: rankingsImg, title: "多平台排行榜", alt: "AnhePlayer Android 排行榜，展示酷狗、网易云、QQ 音乐和酷我切换入口", desc: "酷狗 / 网易云 / QQ 音乐 / 酷我自由切换" },
+  { image: extensionsImg, title: "扩展功能", alt: "AnhePlayer Android 扩展功能设置，展示平台专区和电台侧栏入口开关", desc: "按需显示平台专区与电台侧栏入口" },
+];
+const additionalScreenshots = [
+  { image: songImg, title: "歌曲与媒体库", alt: "AnhePlayer Android 歌曲与媒体库界面（历史截图）", desc: "分类整理本地歌曲，展示内嵌封面" },
+  { image: searchImg, title: "多源聚合搜索", alt: "AnhePlayer Android 搜索与多音源切换（历史截图）", desc: "酷狗 / 网易云 / QQ / 酷我一键切换" },
+  { image: eqImg, title: "AutoEQ 音效系统", alt: "AnhePlayer Android 专业音效预设（历史截图）", desc: "10 组音效预设曲线与图形化均衡器" },
+];
 
 // 移动端软件应用结构化数据
 const softwareLd = {
@@ -52,18 +71,13 @@ const softwareLd = {
     "本地媒体库与内嵌封面歌词",
     "Hi-Res 无损独立下载",
   ],
-  screenshot: absoluteUrl(Astro.site, "/promo/mobile-player.webp"),
+  screenshot: latestScreenshots.map((shot) => absoluteUrl(Astro.site, shot.image.src)),
   offers: { "@type": "Offer", price: "0", priceCurrency: "CNY" },
   publisher: { "@id": `${absoluteUrl(Astro.site, "/")}#organization` },
 };
 
 const faqItems = MOBILE_FAQ;
 const faqLd = buildFaqLd(faqItems);
-
-import songImg from "@/assets/screenshots/mobile/歌曲页.jpg";
-import searchImg from "@/assets/screenshots/mobile/搜索页.jpg";
-import playImg from "@/assets/screenshots/mobile/播放页.jpg";
-import eqImg from "@/assets/screenshots/mobile/音效页.jpg";
 
 // 功能图标映射
 const featureIcons: Record<string, string> = {
@@ -201,8 +215,11 @@ const featureIcons: Record<string, string> = {
               <div class="phone-frame">
                 <Image
                   src={playImg}
-                  alt="AnhePlayer 移动端播放界面"
+                  alt="AnhePlayer Android 最新沉浸式播放界面，展示封面背景、歌词和播放控制"
                   loading="eager"
+                  widths={[320, 640, 960]}
+                  sizes="320px"
+                  format="webp"
                   quality={90}
                 />
               </div>
@@ -254,51 +271,42 @@ const featureIcons: Record<string, string> = {
             遵循 Material 3 的<span class="gradient-text">掌上美学</span>
           </h2>
           <p class="section-desc">
-            从媒体库、搜索、沉浸式播放到图形化均衡器，每一处动效都细腻顺滑。
+            看看更新后的沉浸式播放器、在线电台、排行榜与扩展功能，熟悉日常听歌入口。
           </p>
         </div>
 
         <div class="mobile-screenshots-grid">
-          <figure class="mobile-shot-card reveal">
-            <div class="shot-img-wrap">
-              <Image src={songImg} alt="歌曲与媒体库界面" loading="lazy" quality={85} />
-            </div>
-            <figcaption>
-              <h4>歌曲与媒体库</h4>
-              <p>分类直观整理，内嵌封面高清渲染</p>
-            </figcaption>
-          </figure>
-
-          <figure class="mobile-shot-card reveal" style="transition-delay: 80ms">
-            <div class="shot-img-wrap">
-              <Image src={searchImg} alt="搜索与多音源切换" loading="lazy" quality={85} />
-            </div>
-            <figcaption>
-              <h4>多源聚合搜索</h4>
-              <p>酷狗 / 网易云 / QQ / 酷我一键切换</p>
-            </figcaption>
-          </figure>
-
-          <figure class="mobile-shot-card reveal" style="transition-delay: 160ms">
-            <div class="shot-img-wrap">
-              <Image src={playImg} alt="沉浸播放与歌词" loading="lazy" quality={85} />
-            </div>
-            <figcaption>
-              <h4>沉浸播放与歌词</h4>
-              <p>高保真动态光晕与滚动歌词对齐</p>
-            </figcaption>
-          </figure>
-
-          <figure class="mobile-shot-card reveal" style="transition-delay: 240ms">
-            <div class="shot-img-wrap">
-              <Image src={eqImg} alt="专业音效预设" loading="lazy" quality={85} />
-            </div>
-            <figcaption>
-              <h4>AutoEQ 音效系统</h4>
-              <p>10 组硬件级预设曲线与自研均衡器</p>
-            </figcaption>
-          </figure>
+          {latestScreenshots.map((shot, i) => (
+            <figure class="mobile-shot-card reveal" style={`transition-delay: ${i * 80}ms`}>
+              <a class="shot-img-wrap" href={shot.image.src} target="_blank" rel="noopener" aria-label={`查看${shot.title}的完整截图（新窗口）`}>
+                <Image src={shot.image} alt={shot.alt} loading="lazy" widths={[270, 540, 810]} sizes="(max-width: 640px) 320px, (max-width: 960px) 45vw, 270px" format="webp" quality={85} />
+              </a>
+              <figcaption>
+                <h4>{shot.title}</h4>
+                <p>{shot.desc}</p>
+              </figcaption>
+            </figure>
+          ))}
         </div>
+        <p class="screenshot-note">以上 4 张截图于 2026-12-14 更新，点击图片可查看完整截图；具体功能与交互以实际安装版本为准。</p>
+
+        <details class="additional-screenshots">
+          <summary>更多功能界面：媒体库、搜索与音效</summary>
+          <p class="screenshot-note">以下保留历史截图作为功能入口参考，尚未补充新版图片，界面以实际安装版本为准。</p>
+          <div class="mobile-screenshots-grid supplemental-grid">
+            {additionalScreenshots.map((shot) => (
+              <figure class="mobile-shot-card">
+                <a class="shot-img-wrap" href={shot.image.src} target="_blank" rel="noopener" aria-label={`查看${shot.title}的历史完整截图（新窗口）`}>
+                  <Image src={shot.image} alt={shot.alt} loading="lazy" widths={[320, 640, 960]} sizes="(max-width: 640px) 320px, (max-width: 960px) 45vw, 360px" format="webp" quality={85} />
+                </a>
+                <figcaption>
+                  <h4>{shot.title}</h4>
+                  <p>{shot.desc}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </details>
       </div>
     </section>
 
@@ -786,6 +794,33 @@ const featureIcons: Record<string, string> = {
     gap: 20px;
   }
 
+  .supplemental-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 24px;
+  }
+
+  .screenshot-note {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 1.75;
+    color: var(--ink);
+    opacity: 0.7;
+  }
+
+  .additional-screenshots {
+    margin-top: 32px;
+    padding: 20px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+  }
+
+  .additional-screenshots summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
   .mobile-shot-card {
     display: flex;
     flex-direction: column;
@@ -794,6 +829,7 @@ const featureIcons: Record<string, string> = {
   }
 
   .shot-img-wrap {
+    display: block;
     width: 100%;
     border-radius: 24px;
     overflow: hidden;
@@ -807,6 +843,12 @@ const featureIcons: Record<string, string> = {
   .shot-img-wrap:hover {
     transform: translateY(-6px);
     box-shadow: var(--shadow-hover);
+  }
+
+  .shot-img-wrap:focus-visible,
+  .additional-screenshots summary:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 5px;
   }
 
   .shot-img-wrap img {
