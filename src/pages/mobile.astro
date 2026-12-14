@@ -223,12 +223,6 @@ const featureIcons: Record<string, string> = {
                   quality={90}
                 />
               </div>
-              <div class="floating-badge badge-top-right">
-                <span>🎵 10 档 AutoEQ 预设</span>
-              </div>
-              <div class="floating-badge badge-bottom-left">
-                <span>⚡ QuickJS 洛雪音源沙箱</span>
-              </div>
             </div>
           </div>
         </div>
@@ -699,39 +693,6 @@ const featureIcons: Record<string, string> = {
     height: 100%;
     object-fit: cover;
     display: block;
-  }
-
-  .floating-badge {
-    position: absolute;
-    background: rgba(255, 255, 255, 0.94);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    padding: 8px 16px;
-    border-radius: var(--radius-pill);
-    box-shadow: var(--shadow-md);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--ink);
-    border: 1px solid var(--hairline);
-    white-space: nowrap;
-    animation: float 4s ease-in-out infinite;
-  }
-
-  .badge-top-right {
-    top: 15%;
-    right: -24px;
-    animation-delay: 0s;
-  }
-
-  .badge-bottom-left {
-    bottom: 12%;
-    left: -24px;
-    animation-delay: -2s;
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
   }
 
   /* 特性卡片 */
@@ -1211,9 +1172,6 @@ const featureIcons: Record<string, string> = {
     }
     .series-cards {
       grid-template-columns: 1fr;
-    }
-    .floating-badge {
-      display: none;
     }
     .download-card {
       padding: 24px 18px;
