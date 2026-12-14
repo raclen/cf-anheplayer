@@ -2,7 +2,6 @@
 
 AnhePlayer 系列的[官方网站](https://anhe-player.loc.cc)，提供客户端介绍、安装包下载和洛雪音源可用性监测，独立部署在 Cloudflare Pages。
 
-主站：[raclen.top](https://raclen.top)。
 
 ## 站点入口与系统要求
 
