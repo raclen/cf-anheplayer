@@ -38,7 +38,6 @@ const getArg = (name, fallback) => {
 const hasFlag = (name) => args.includes(`--${name}`)
 
 const SOURCE_DIR = path.resolve(ROOT, getArg('dir', 'sources'))
-const REMOTE_FILE = path.resolve(ROOT, getArg('remote', 'sources/remote.json'))
 const OUT_FILE = path.resolve(ROOT, getArg('out', 'public/sources-status.json'))
 const DATA_FILE = path.resolve(ROOT, getArg('data-out', 'src/data/sources-status.json'))
 const CONCURRENCY = Math.max(1, Number(getArg('concurrency', '2')) || 2)
@@ -46,7 +45,6 @@ const PLATFORM_TIMEOUT = Math.max(5000, Number(getArg('platform-timeout', '20000
 const INIT_TIMEOUT = Math.max(5000, Number(getArg('init-timeout', '12000')) || 12000)
 const VERIFY_STREAM = !hasFlag('no-verify')
 const ONLY = getArg('only', '')
-const REMOTE_ONLY = hasFlag('remote-only')
 const INTERVAL_HOURS = 4
 const HISTORY_LIMIT = 42 // 7 天 × 每天 6 次
 
@@ -103,7 +101,7 @@ const TEST_SONGS = {
 }
 
 const QUALITY_PRIORITY = ['128k', '320k', '192k', 'flac', 'flac24bit', 'hires', 'atmos', 'master']
-const CATEGORY_ORDER = { 优质: 0, 一般: 1, 在线: 2 }
+const CATEGORY_ORDER = { 优质: 0, 一般: 1 }
 
 function parseMeta(code) {
   const head = code.slice(0, 8000)
@@ -257,67 +255,20 @@ async function testPlatform(handler, sourceKey, quality, timeout) {
   return { tested: true, ok: false, ms: totalMs, error: lastError || '测试失败', urlHost: null }
 }
 
-/** 下载在线音源脚本，直链失败时回退镜像 */
-async function fetchRemoteSource(entry) {
-  const urls = [entry.url, entry.mirror].filter(Boolean)
-  let lastError = null
-
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, {
-        headers: {
-          'user-agent': USER_AGENT,
-          accept: 'text/javascript,application/javascript,*/*',
-        },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(20000),
-      })
-      if (!res.ok) {
-        lastError = `HTTP ${res.status}`
-        continue
-      }
-      const text = await res.text()
-      if (!text || text.trim().length < 50) {
-        lastError = '返回内容为空'
-        continue
-      }
-      return { code: text, url }
-    } catch (error) {
-      lastError = publicSourceError(error, '在线音源下载')
-    }
-  }
-
-  throw new Error(`在线音源下载失败：${lastError || '未知错误'}`)
-}
-
 async function checkOne(job) {
-  const isRemote = job.type === 'remote'
-  const relPath = isRemote ? job.entry.url : path.relative(SOURCE_DIR, job.file).split(path.sep).join('/')
-  const category = isRemote
-    ? job.entry.category || '在线'
-    : relPath.includes('/')
-      ? relPath.split('/')[0]
-      : '未分类'
-  const title = isRemote ? job.entry.title || job.entry.id : path.basename(job.file, '.js')
-  const id = isRemote
-    ? `remote-${job.entry.id}`
-    : crypto.createHash('sha1').update(relPath).digest('hex').slice(0, 10)
+  const relPath = path.relative(SOURCE_DIR, job.file).split(path.sep).join('/')
+  const category = relPath.includes('/') ? relPath.split('/')[0] : '未分类'
+  const title = path.basename(job.file, '.js')
+  const id = crypto.createHash('sha1').update(relPath).digest('hex').slice(0, 10)
 
   const startedAt = Date.now()
   let code = null
-  let sourceUrl = isRemote ? job.entry.url : null
-  let downloadError = null
+  let readError = null
 
   try {
-    if (isRemote) {
-      const remote = await fetchRemoteSource(job.entry)
-      code = remote.code
-      sourceUrl = remote.url
-    } else {
-      code = await fs.readFile(job.file, 'utf8')
-    }
+    code = await fs.readFile(job.file, 'utf8')
   } catch (error) {
-    downloadError = publicSourceError(error, isRemote ? '在线音源下载' : '读取音源文件')
+    readError = publicSourceError(error, '读取音源文件')
   }
 
   const meta = code ? parseMeta(code) : {}
@@ -328,13 +279,13 @@ async function checkOne(job) {
     name: meta.name || title,
     category,
     file: relPath,
-    sourceUrl: isRemote ? sourceUrl : null,
-    originUrl: isRemote ? job.entry.url : null,
-    remote: isRemote,
+    sourceUrl: null,
+    originUrl: null,
+    remote: false,
     version: meta.version || null,
     author: meta.author || null,
     description: meta.description || null,
-    homepage: meta.homepage || (isRemote ? job.entry.homepage || null : null),
+    homepage: meta.homepage || null,
     expire: meta.expire || null,
     status: 'unavailable',
     initOk: false,
@@ -345,15 +296,15 @@ async function checkOne(job) {
     durationMs: 0,
   }
 
-  if (downloadError) {
-    record.initError = downloadError
+  if (readError) {
+    record.initError = readError
     record.durationMs = Date.now() - startedAt
     return record
   }
 
   let loaded
   try {
-    loaded = await loadLxSourceCode(code, sourceUrl || job.file, { initTimeout: INIT_TIMEOUT })
+    loaded = await loadLxSourceCode(code, job.file, { initTimeout: INIT_TIMEOUT })
   } catch (error) {
     loaded = { initOk: false, initError: publicSourceError(error, '初始化'), inited: null, requestHandler: null }
   }
@@ -458,29 +409,6 @@ async function runPool(items, limit, worker) {
   return results
 }
 
-async function readRemoteEntries() {
-  try {
-    const raw = await fs.readFile(REMOTE_FILE, 'utf8')
-    const data = JSON.parse(raw)
-    const list = Array.isArray(data) ? data : data.sources
-    if (!Array.isArray(list)) {
-      console.warn(`在线音源清单格式不正确：${path.relative(ROOT, REMOTE_FILE)}`)
-      return []
-    }
-    return list
-      .filter((entry) => entry && typeof entry.url === 'string' && entry.url.trim())
-      .map((entry, index) => ({
-        ...entry,
-        id: entry.id || crypto.createHash('sha1').update(entry.url).digest('hex').slice(0, 10),
-        title: entry.title || entry.id || `在线音源 ${index + 1}`,
-        category: entry.category || '在线',
-      }))
-  } catch (error) {
-    if (error.code !== 'ENOENT') console.warn(publicSourceError(error, '读取在线音源清单'))
-    return []
-  }
-}
-
 async function readPrevious() {
   try {
     const raw = await fs.readFile(OUT_FILE, 'utf8')
@@ -493,31 +421,23 @@ async function readPrevious() {
 
 async function main() {
   const startedAt = Date.now()
-  let files = REMOTE_ONLY ? [] : await walk(SOURCE_DIR).catch(() => [])
-  let remoteEntries = await readRemoteEntries()
+  let files = await walk(SOURCE_DIR).catch(() => [])
 
   if (ONLY) {
     const keyword = ONLY.toLowerCase()
     files = files.filter((file) => file.toLowerCase().includes(keyword))
-    remoteEntries = remoteEntries.filter((entry) =>
-      `${entry.id} ${entry.title} ${entry.url}`.toLowerCase().includes(keyword),
-    )
   }
 
   files.sort()
-  const jobs = [
-    ...files.map((file) => ({ type: 'local', file })),
-    ...remoteEntries.map((entry) => ({ type: 'remote', entry })),
-  ]
+  const jobs = files.map((file) => ({ type: 'local', file }))
 
   if (!jobs.length) {
-    console.error(`未找到任何音源（本地目录 ${SOURCE_DIR}，在线清单 ${REMOTE_FILE}）`)
+    console.error(`未找到任何音源（本地目录 ${SOURCE_DIR}）`)
     process.exit(1)
   }
 
   console.log(
-    `开始检测 ${jobs.length} 个音源（本地 ${files.length} + 在线 ${remoteEntries.length}，` +
-      `并发 ${CONCURRENCY}，单平台超时 ${PLATFORM_TIMEOUT}ms）…`,
+    `开始检测 ${jobs.length} 个音源（并发 ${CONCURRENCY}，单平台超时 ${PLATFORM_TIMEOUT}ms）…`,
   )
 
   const previous = await readPrevious()
@@ -529,20 +449,17 @@ async function main() {
     try {
       record = await checkOne(job)
     } catch (error) {
-      const isRemote = job.type === 'remote'
-      const relPath = isRemote ? job.entry.url : path.relative(SOURCE_DIR, job.file).split(path.sep).join('/')
-      const fallbackTitle = isRemote ? job.entry.title || job.entry.id : path.basename(job.file, '.js')
+      const relPath = path.relative(SOURCE_DIR, job.file).split(path.sep).join('/')
+      const fallbackTitle = path.basename(job.file, '.js')
       record = {
-        id: isRemote
-          ? `remote-${job.entry.id}`
-          : crypto.createHash('sha1').update(relPath).digest('hex').slice(0, 10),
+        id: crypto.createHash('sha1').update(relPath).digest('hex').slice(0, 10),
         title: fallbackTitle,
         name: fallbackTitle,
-        category: isRemote ? job.entry.category || '在线' : relPath.split('/')[0] || '未分类',
+        category: relPath.split('/')[0] || '未分类',
         file: relPath,
-        sourceUrl: isRemote ? job.entry.url : null,
-        originUrl: isRemote ? job.entry.url : null,
-        remote: isRemote,
+        sourceUrl: null,
+        originUrl: null,
+        remote: false,
         status: 'unavailable',
         initOk: false,
         initError: publicSourceError(error, '初始化'),
@@ -574,7 +491,7 @@ async function main() {
 
   // 局部复测只更新命中的音源，不能把其他已检测记录从页面删掉。
   const checkedIds = new Set(checkedRecords.map((record) => record.id))
-  const records = ONLY || REMOTE_ONLY
+  const records = ONLY
     ? [...checkedRecords, ...[...previous.values()].filter((record) => !checkedIds.has(record.id))]
     : checkedRecords
 
@@ -600,7 +517,7 @@ async function main() {
     nextCheckAt: new Date(Date.now() + INTERVAL_HOURS * 3600 * 1000).toISOString(),
     intervalHours: INTERVAL_HOURS,
     runner: process.env.GITHUB_ACTIONS ? 'github-actions' : 'local',
-    checkScope: REMOTE_ONLY ? 'remote' : ONLY ? 'filtered' : 'all',
+    checkScope: ONLY ? 'filtered' : 'all',
     durationMs: Date.now() - startedAt,
     summary,
     sources: records,

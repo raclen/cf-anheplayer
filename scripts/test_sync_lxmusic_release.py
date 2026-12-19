@@ -72,7 +72,7 @@ class SyncReleaseTest(unittest.TestCase):
         self.write("一般/说明.txt", b"keep this note")
         self.write("优质/手工保留/嵌套.js", b"// outside mirrored level")
         self.write("标准/保留.js", b"// standard")
-        self.write("remote.json", b"[]\n")
+        self.write("未纳入同步的清单.json", b"[]\n")
 
     def write(self, relative, data):
         target = self.sources / relative
@@ -94,7 +94,7 @@ class SyncReleaseTest(unittest.TestCase):
             "优质/优质音源.js": b"// quality",
             "优质/手工保留/嵌套.js": b"// outside mirrored level",
             "标准/保留.js": b"// standard",
-            "remote.json": b"[]\n",
+            "未纳入同步的清单.json": b"[]\n",
         })
 
         fetch.reset_mock()
