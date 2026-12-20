@@ -28,7 +28,7 @@ const statusMeta: Record<string, { label: string; tone: string }> = {
 const statusRank: Record<string, number> = { unavailable: 0, untested: 1, partial: 2, available: 3 };
 // 页面默认按「可用」筛选，部分可用也计入可用
 const isAvailableLike = (s: string) => s === "available" || s === "partial";
-const categoryRank: Record<string, number> = { 优质: 0, 一般: 1 };
+const categoryRank: Record<string, number> = { 优质: 0, 一般: 1, 在线: 2 };
 
 const sources: any[] = Array.isArray(status?.sources)
   ? [...status.sources].sort(
@@ -85,24 +85,42 @@ const fmtMs = (ms?: number | null) => {
 };
 
 // 复制/下载使用的音源地址：统一走本站域名。
-// 构建前由 scripts/lib/prepare-sources.mjs 把本地音源落到 public/sources/，
+// 构建前由 scripts/lib/prepare-sources.mjs 把本地音源与在线音源落到 public/sources/，
 // 避免 raw.githubusercontent.com 在部分地区无法直连。
 const REPO_RAW_BASE = "https://raw.githubusercontent.com/raclen/cf-anheplayer/main";
 const encodeRepoPath = (file: string) => file.split("/").map(encodeURIComponent).join("/");
 const publicExists = (rel: string) => fs.existsSync(path.resolve(process.cwd(), "public", ...rel.split("/")));
 
+// 在线音源清单：构建时下载失败时用于回退到镜像地址
+let remoteList: any[] = [];
+try {
+  remoteList = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "sources/remote.json"), "utf8"));
+} catch {
+  remoteList = [];
+}
+const remoteById = new Map<string, any>((Array.isArray(remoteList) ? remoteList : []).map((r: any) => [r.id, r]));
+
 const resolveSourceUrl = (src: any) => {
-  if (!src.file) return "";
-  // 对外文件名用 ASCII id（sha1 前 10 位），规避中文/空格/括号路径的编码兼容问题
-  if (src.id && publicExists(`sources/${src.id}.js`)) return `/sources/${encodeURIComponent(src.id)}.js`;
-  // 兜底：构建产物里没有时仍指向仓库原文
-  return `${REPO_RAW_BASE}/sources/${encodeRepoPath(src.file)}`;
+  if (!src.remote) {
+    if (!src.file) return "";
+    // 对外文件名用 ASCII id（sha1 前 10 位），规避中文/空格/括号路径的编码兼容问题
+    if (src.id && publicExists(`sources/${src.id}.js`)) return `/sources/${encodeURIComponent(src.id)}.js`;
+    // 兜底：构建产物里没有时仍指向仓库原文
+    return `${REPO_RAW_BASE}/sources/${encodeRepoPath(src.file)}`;
+  }
+  const remoteId = String(src.id || "").replace(/^remote-/, "");
+  if (remoteId && publicExists(`sources/remote/${remoteId}.js`)) {
+    return `/sources/remote/${encodeURIComponent(remoteId)}.js`;
+  }
+  const meta = remoteById.get(remoteId);
+  return meta?.mirror || meta?.url || src.originUrl || src.sourceUrl || "";
 };
 
-// 下载按钮使用的文件名：使用原始音源文件名
+// 下载按钮使用的文件名：本地音源用原文件名，在线音源用音源标题（原始链接多为 latest.js，不可读）
 const resolveDownloadName = (src: any) => {
-  if (src.file) return src.file.split("/").pop() || "source.js";
-  return "source.js";
+  if (!src.remote && src.file) return src.file.split("/").pop() || "source.js";
+  const safeTitle = String(src.title || src.name || "音源").replace(/[\\/:*?"<>|]/g, "_").trim();
+  return `${safeTitle || "source"}.js`;
 };
 
 // 音源清单结构化数据：让搜索引擎理解这是一份持续更新的可用音源目录
@@ -259,6 +277,9 @@ const faqLd = buildFaqLd(faqItems);
                   <span class={`tag tag-${meta.tone}`}>{meta.label}</span>
                   {src.version && <span class="tag tag-version">v{String(src.version).replace(/^v/i, "")}</span>}
                   {src.author && <span class="src-author">by {src.author}</span>}
+                  {src.remote && src.sourceUrl && (
+                    <a class="src-link" href={src.sourceUrl} target="_blank" rel="noopener">源脚本 ↗</a>
+                  )}
                 </div>
               </div>
               <div class="src-actions">
@@ -364,7 +385,7 @@ const faqLd = buildFaqLd(faqItems);
     <section class="container status-notes" id="how-it-works">
       <h2>检测是怎么做的？</h2>
       <ol>
-        <li><b>加载音源</b>：从本站托管的音源脚本读取最新版本。</li>
+        <li><b>加载音源</b>：本地脚本直接读取；在线音源先从链接下载最新版本，直连失败时自动改走镜像。</li>
         <li><b>请求取流</b>：对每个支持的平台，用固定测试歌曲调用音源的 <code>musicUrl</code> 接口。</li>
         <li><b>校验地址</b>：对返回的播放地址发起 Range 请求，确认能拿到音频数据而非错误页。</li>
         <li><b>定时执行</b>：GitHub Actions 每 4 小时运行一次，结果自动提交并触发本站重新构建。</li>
@@ -874,6 +895,18 @@ const faqLd = buildFaqLd(faqItems);
     .src-author {
       font-size: 0.72rem;
       color: color-mix(in srgb, var(--ink) 46%, transparent);
+    }
+
+    .src-link {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: color-mix(in srgb, var(--ink) 52%, transparent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .src-link:hover {
+      color: var(--ink);
     }
 
     .src-actions {

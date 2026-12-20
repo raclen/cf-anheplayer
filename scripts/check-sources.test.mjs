@@ -61,7 +61,7 @@ test('局部复测合并既有记录，不删除未选中的音源', async () =>
     await fs.writeFile(out, JSON.stringify({ sources: [previous] }))
     // 此合成音源没有上游服务，仅为合并逻辑关闭网络校验；正式检测仍默认校验真实音频。
     await promisify(execFile)(process.execPath, [
-      'scripts/check-sources.mjs', '--dir', dir,
+      'scripts/check-sources.mjs', '--dir', dir, '--remote', path.join(dir, 'missing.json'),
       '--only', 'targeted', '--no-verify', '--out', out, '--data-out', dataOut,
     ])
     const result = JSON.parse(await fs.readFile(out, 'utf8'))
@@ -85,7 +85,7 @@ test('保留 HTTP 状态码与网络错误类型', async () => {
 
 test('公开 JSON 只保留错误分类、状态码和允许的网络错误码', () => {
   const payload = { sources: [{
-    initError: '读取音源文件失败：HTTP 403 https://example.invalid/raw?auth=fixture',
+    initError: '在线音源下载失败：HTTP 403 https://example.invalid/raw?auth=fixture',
     platforms: [
       { ok: false, error: '拉流网络失败：ENOTFOUND cdn.example.invalid/signed?value=fixture', urlHost: null },
       { ok: false, error: '服务器原始错误 C:/fixture/private.js auth=fixture' },
@@ -93,7 +93,7 @@ test('公开 JSON 只保留错误分类、状态码和允许的网络错误码',
     ],
   }] }
   const clean = sanitizeSourceStatusPayload(payload)
-  assert.equal(clean.sources[0].initError, '读取音源文件失败：HTTP 403')
+  assert.equal(clean.sources[0].initError, '在线音源下载失败：HTTP 403')
   assert.equal(clean.sources[0].platforms[0].error, '拉流网络失败：ENOTFOUND')
   assert.equal(clean.sources[0].platforms[1].error, '取流检测失败')
   assert.equal(clean.sources[0].platforms[2].urlHost, null)

@@ -50,10 +50,11 @@ pnpm preview   # 预览构建产物
 `/sources` 页面展示每条洛雪自定义音源的可用性，检测结果计划每 4 小时刷新一次。
 
 - `sources/优质`、`sources/一般` 由 [上游洛雪音源 Release](https://github.com/guoyue2010/lxmusic-/releases/) 自动更新，只镜像这两个目录直属的 `.js` 文件（含上游新增、修改和删除），不改 `sources/标准`。
+- 在线音源清单 `sources/remote.json` 由 [lxmusic.app/sources](https://lxmusic.app/sources) 页面同步（`url` 直链 + `mirror` 镜像，含新增、修改和删除）。脚本只接受 `raw.githubusercontent.com` 原始链接与 `ghproxy.net` 加速链接配对、ID 为路径末段的条目；已有条目的中文显示名与自定义字段保留。上游页面读取或解析失败时本轮不提交，保留原有数据。每轮检测会先下载最新脚本再测试。
 - `scripts/check-sources.mjs` 在模拟的洛雪运行环境中加载音源，对每个平台请求固定测试歌曲的播放地址，并读取音频字节校验真实拉流；对拒绝 Range 的网关回退普通 GET，不会关闭拉流校验。
 - 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
-- 构建时将本地音源复制到 `public/sources/`，复制与下载链接优先使用本站链接，构建产物缺失时回退到仓库原文。
+- 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
 - 检测由 us-gcp 上的 systemd timer 每 4 小时调 `workflow_dispatch` API 触发 `.github/workflows/check-sources.yml`，也可在 Actions 页手动运行。GitHub 自带的 `schedule` 高峰期会被延迟甚至丢弃（实测命中率约 44%），因此不再使用。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。
 - 发现更新后，先校验 ZIP（兼容 GBK 中文文件名），再检测更新后的音源。独立的发布任务把音源和检测结果一并提交到 `main`，Cloudflare Pages 随之重新构建。上游下载或校验失败时，本轮不提交，保留原有线上数据。
 - 上游标签与 ZIP 资产名不一致时，以唯一的 ZIP 资产名及其包内顶层目录为准（例如标签 `V120609` 对应 `V261209.zip`）。任一任务失败后，`notify` 任务会通过 Resend 发送告警邮件，未配置时回退 163 SMTP；凭据来自仓库 Secrets `RESEND_API_KEY` 或 `SMTP_163_TOKEN`。
@@ -61,18 +62,38 @@ pnpm preview   # 预览构建产物
 ```bash
 # 预览上游同步差异，不写入文件（使用 Python 3.12，与 Actions 一致）
 python -B -X utf8 scripts/sync_lxmusic_release.py --dry-run
+python -B -X utf8 scripts/sync_lxmusic_app_remote.py --dry-run
 
-# 自动同步回归（本地模拟 Release 和 ZIP，不访问网络）
+# 自动同步回归（本地模拟 Release / 页面和 ZIP，不访问网络）
 python -B -X utf8 -m unittest discover -s scripts -p test_sync_lxmusic_release.py
+python -B -X utf8 -m unittest discover -s scripts -p test_sync_lxmusic_app_remote.py
 
-# 检测全部音源
+# 检测全部音源（本地 + 在线）
 pnpm sources:check
 
-# 只检测文件名包含关键字的项目，保留其他既有结果
+# 只检测文件名或在线音源 ID 包含关键字的项目，保留其他既有结果
 node scripts/check-sources.mjs --only fish
+
+# 只复测 remote.json 中的在线音源，保留本地音源的既有结果
+node scripts/check-sources.mjs --remote-only
 
 # 检测器契约与音频校验回归（非 UI 测试）
 node --test scripts/lib/lx-sandbox.test.mjs scripts/check-sources.test.mjs
+```
+
+在线音源清单示例（`sources/remote.json`）：
+
+```json
+[
+  {
+    "id": "fish",
+    "title": "fish_music",
+    "category": "在线",
+    "url": "https://raw.githubusercontent.com/tfappstore/lx-music-source/main/fish/latest.js",
+    "mirror": "https://ghproxy.net/raw.githubusercontent.com/tfappstore/lx-music-source/main/fish/latest.js",
+    "homepage": "https://lxmusic.app/sources"
+  }
+]
 ```
 
 只有发布任务申请 `contents: write`，使用 Actions 自带的 `GITHUB_TOKEN`，无需另配密钥。如果推送被拒绝，检查仓库的 Actions 权限和 `main` 的分支规则；任务不会强推。
@@ -104,9 +125,10 @@ cf-anheplayer/
 ├── scripts/
 │   ├── check-sources.mjs   音源可用性检测
 │   ├── sync-sources.mjs    从本地目录同步音源
+│   ├── sync_lxmusic_app_remote.py 从 lxmusic.app/sources 页面同步在线音源清单
 │   ├── generate-og.mjs     生成社交分享图与 apple-touch-icon
 │   └── lib/                构建数据准备与洛雪运行环境模拟
-├── sources/                洛雪自定义音源（优质 / 一般）
+├── sources/                洛雪自定义音源（优质 / 一般 / remote.json 在线清单）
 ├── src/
 │   ├── assets/screenshots/ 界面截图（桌面端、Android、iOS、下载器）
 │   ├── components/         页面区块组件（Nav, Hero, Features, FamilySection, Footer 等）
@@ -134,6 +156,7 @@ cf-anheplayer/
 - 调整 Android、iOS 或下载器的兜底下载配置与功能列表：分别改 `src/data/mobile.ts`、`src/data/ios.ts`、`src/data/downloader.ts`。
 - PC 功能卡片文案：改 `src/data/features.ts`。
 - 手动检查上游音源：在 GitHub **Actions → 洛雪音源状态检测 → Run workflow** 选 `main`。本地仍可用 `scripts/sync-sources.mjs` 从目录导入，注意它的 `--clean` 会扫描整个 `sources/`，可能删除非上游管理的音源，不用于自动同步。
+- 在线音源清单由 GitHub Actions 按 [lxmusic.app/sources](https://lxmusic.app/sources) 自动同步；手工改动会在下一轮被覆盖。上游页面新增或移除音源时，脚本按条目 ID 自动增删；本地离线预览可用 `python -B -X utf8 scripts/sync_lxmusic_app_remote.py --dry-run --page-file <页面 HTML 路径>`。
 - 手动刷新版本与统计：运行 `pnpm releases:sync`，结果写入 `src/data/releases-cache.json`。构建与开发启动时也会执行同一脚本；上面那轮每 4 小时的检测同时同步并提交缓存。Cloudflare Pages 可配置 `GITHUB_TOKEN` 或 `GH_TOKEN` 以减少限流。
 - 调整测试歌曲：改 `scripts/check-sources.mjs` 顶部的 `TEST_SONGS`。
 - 站点域名变化时，同步修改 `astro.config.mjs` 的 `site` 与 `public/robots.txt` 的 Sitemap 地址。

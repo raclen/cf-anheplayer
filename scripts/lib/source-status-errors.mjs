@@ -21,7 +21,7 @@ const KNOWN_ERRORS = [
 // 公开诊断只由固定文案和允许的状态码组成，从不拼接脚本、网络库或上游的原始错误。
 export function publicSourceError(error, stage = '音源检测') {
   const text = (typeof error === 'string' ? error : typeof error?.message === 'string' ? error.message : '').slice(0, 2048)
-  for (const phase of ['读取音源文件', '初始化', '取流检测', '拉流']) {
+  for (const phase of ['在线音源下载', '读取音源文件', '初始化', '取流检测', '拉流']) {
     if (text.startsWith(phase)) { stage = phase; break }
   }
   const http = /\bHTTP(?:\s+|[：:]+\s*)([1-5]\d{2})\b/i.exec(text)
