@@ -1,9 +1,9 @@
 /**
- * @name 椰子音源
- * @description 聚合五平台与 MF 转 LX 上游的自定义音源（春·清明版）
- * @version 春·清明
- * @author 椰椰
- * @homepage https://github.com/Miao-moe/Coconut-Music-Source
+ * @name 拾光音源
+ * @description 聚合五平台与 MF 转 LX 上游的自定义音源（春·谷雨版）｜拾った光を、歌に還す。
+ * @version 春·谷雨
+ * @author 栀夏
+ * @homepage https://github.com/Miao-moe/Lumen-Music-Source
  * @tx_cookie null
  * @wy_cookie null
  * @hyw_key null
@@ -13,6 +13,17 @@
  * @apizero_key null
  * @migu_wen_key null
  * @changelog
+ *   - 春·谷雨 QQ 直链修复与多端插件（2026-12-20）：
+ *     1) 新增「落月直链」QQ 后端（api.vkeys.cn/music/tencent/song/link），实测《晴天》
+ *        VIP 四档均可播：128k 4,317,292 字节、320k 10,792,943 字节、FLAC 55,397,039 字节、
+ *        AI00 母带 186,980,254 字节，Range 206 与文件头（ID3/fLaC）全部校验通过；
+ *     2) 该接口会因账号风控返回 110001，按「目标档 → 邻近档」逐档重试，并丢弃 RS01/RS02
+ *        试听片段；原 /v2/music/tencent/geturl 接口对 VIP 只回试听，降为兜底并保留过滤；
+ *     3) 依据 copws/qq-music-api 与 cnblogs 抓包，新增免登录 vkey（req_1、guid、
+ *        loginflag=1）变体，作为无 Cookie 时的官方兜底；
+ *     4) 数字 songId 转换改用 c.y.qq.com 搜索接口，不再依赖时好时坏的 ws.suol.cc；
+ *     5) 项目更名为拾光音源，作者栀夏；主脚本更名为 lumen.js（旧名 coconut.js 保留同步副本，
+ *        老订阅仍可用）。新增 MusicFree 插件 lumen.mf.js 与澜音 v3 插件 lumen.ceru.js。
  *   - 春·清明 Walnut 移动端 QQ 播放适配（2026-12-05）：
  *     1) 根据 WalnutBai/lx-lxwalnut-music-mobile 源码，新增 master/atmos_plus/atmos/hires
  *        请求档识别并映射母带优先链；保留标准 LX flac24bit，未知档不再直接掉到 128k。
@@ -212,7 +223,7 @@ const logStamp = () => {
 }
 
 const pushLog = (level, tag, msg) => {
-  const line = '[椰子 ' + logStamp() + ' ' + LOG_LEVEL_PAD[level] + '][' + tag + '] ' + String(msg)
+  const line = '[拾光 ' + logStamp() + ' ' + LOG_LEVEL_PAD[level] + '][' + tag + '] ' + String(msg)
   logBuffer.push(line)
   if (logBuffer.length > LOG_BUFFER_MAX) logBuffer.shift()
   if (level === 'error') console.error(line)
@@ -463,20 +474,24 @@ const resolveQQMeta = async (songmid, musicInfo = {}) => {
   const title = String(musicInfo.name || musicInfo.title || '').trim()
   if (!title) throw contentError('QQ: 数字 songId 需要歌曲名称用于转换')
 
-  const params = { path: 'search', key: title, pageNo: 1, pageSize: 10, t: 0 }
-  const res = await httpFetch('https://ws.suol.cc/qq/qq_php.php?' + objToForm(params), {
-    method: 'GET', timeout: 4500,
-    headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://y.qq.com/', Accept: 'application/json' },
-  })
-  const data = res.body && res.body.data
-  const rows = data && (data.list || data.songlist || data.songList)
-  if (!res.body || Number(res.body.result) !== 100 || !Array.isArray(rows) || !rows.length) {
+  // 2026-12-20 起改用 c.y.qq.com 搜索接口：ws.suol.cc 已多次 TLS 失败，不再作为唯一转换来源。
+  let rows = []
+  try {
+    const res = await httpFetch('https://c.y.qq.com/soso/fcgi-bin/client_search_cp?' + objToForm({ p: 1, n: 10, w: title, format: 'json' }), {
+      method: 'GET', timeout: 4500,
+      headers: { 'User-Agent': 'Mozilla/5.0', Referer: 'https://y.qq.com/', Accept: 'application/json' },
+    })
+    rows = (res.body && res.body.data && res.body.data.song && res.body.data.song.list) || []
+  } catch (e) {
+    rows = []
+  }
+  if (!Array.isArray(rows) || !rows.length) {
     throw contentError('QQ: 数字 songId 转换无结果')
   }
   const matched = rows.find(row => String(row.songid || row.songId || '') === numericId) || rows[0]
   const result = {
     songmid: String(matched.songmid || matched.mid || ''),
-    mediaMid: String(matched.strMediaMid || matched.media_mid || (matched.file && matched.file.media_mid) || ''),
+    mediaMid: String(matched.media_mid || matched.strMediaMid || (matched.file && matched.file.media_mid) || ''),
   }
   if (!result.songmid) throw contentError('QQ: 搜索结果缺少 songmid')
   Logger.info('tx', '数字ID转换 ' + numericId + ' -> ' + result.songmid + (result.mediaMid ? ' / mediaMid 已获取' : ''))
@@ -539,8 +554,8 @@ const mfThomas = async (source, songId, quality) => {
 }
 
 // ==================== QQ 音乐后端池 ====================
-// vkeys 已实测可返回付费歌曲的 HQ/SQ/臻品全景声，前置以减少 VIP 在空链路上的等待。
-// 最高档使用 14（臻品全景声），16 是 AI 人声消音，绝不能作为高音质使用。
+// 春·谷雨：落月直链前置（实测 VIP 四档可播），其后依次为官方 vkey、免登录 vkey、
+// 旧版 vkeys 接口、MF·Z 与 HYW。最高档使用 14（AI00 母带），16 是 AI 人声消音，禁用。
 const VKEYS_QUALITY = { '128k': '6', '320k': '8', flac: '11', flac24bit: '14' }
 const getTxLoginInfo = () => {
   if (!HAS_TX_COOKIE) return { uin: '0', loginType: 0 }
@@ -571,10 +586,76 @@ const vkeysQQ = async (songmid, quality, musicInfo = {}) => {
   }
   throw contentError('vkeys: ' + ((d && d.message) || '无数据'))
 }
+// 落月直链（api.vkeys.cn/music/tencent/song/link）：2026-12-20 实测 VIP《晴天》
+// 128k/320k/FLAC/AI00 母带四档均返回可播直链。该接口在账号风控时会返回
+// 「cookie异常：账号被风控无法获取」（code 110001），因此按「目标档 → 邻近档」重试。
+const VKEYS_LINK_QUALITY = {
+  '128k': ['6'],
+  '320k': ['8', '6'],
+  flac: ['10', '8'],
+  flac24bit: ['14', '13', '10'],
+}
+const vkeysLinkQQ = async (songmid, quality, musicInfo = {}) => {
+  const candidates = VKEYS_LINK_QUALITY[quality]
+  if (!candidates) throw contentError('落月直链: 不支持的音质')
+  const meta = await resolveQQMeta(songmid, musicInfo)
+  let lastError = '无可用直链'
+  for (const q of candidates) {
+    const res = await httpFetch('https://api.vkeys.cn/music/tencent/song/link?' + objToForm({ mid: meta.songmid, quality: q }), {
+      method: 'GET', timeout: 5000,
+      headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json', Referer: 'https://y.qq.com/' },
+    })
+    const d = res.body
+    const url = normalizeUrl(d && d.data && d.data.url)
+    if (Number(d && d.code) !== 0 || !url) {
+      lastError = (d && d.message) || ('quality ' + q + ' 无数据')
+      continue
+    }
+    if (isTxTrialUrl(url)) { lastError = 'quality ' + q + ' 仅试听片段'; continue }
+    Logger.info('tx', '落月直链 quality=' + q + ' ' + ((d.data && d.data.kbps) || ''))
+    return url.replace(/^http:\/\//, 'https://')
+  }
+  throw contentError('落月直链: ' + lastError)
+}
+
+// 免登录 vkey 变体（copws/qq-music-api 与 cnblogs 抓包）：req_1 + guid，
+// loginflag 固定 1、uin 为 0，不携带 Cookie；官方对免费/部分歌曲仍会给出 purl。
+const txGuestVkey = async (songmid, quality, musicInfo = {}) => {
+  const fileInfo = TX_FILE_CONFIG[quality]
+  if (!fileInfo) throw contentError('QQ免登录vkey: 不支持的音质')
+  const meta = await resolveQQMeta(songmid, musicInfo)
+  const file = fileInfo.s + (meta.mediaMid || meta.songmid) + fileInfo.e
+  const reqData = {
+    req_1: {
+      module: 'vkey.GetVkeyServer', method: 'CgiGetVkey',
+      param: {
+        filename: [file], guid: '10000', songmid: [meta.songmid], songtype: [0],
+        uin: '0', loginflag: 1, platform: '20',
+      },
+    },
+    loginUin: '0',
+    comm: { uin: '0', format: 'json', ct: 24, cv: 0 },
+  }
+  const res = await httpFetch('https://u.y.qq.com/cgi-bin/musicu.fcg', {
+    method: 'POST', timeout: 5000,
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', Referer: 'https://y.qq.com/' },
+    body: JSON.stringify(reqData),
+  })
+  const d = res.body
+  const info = d && d.req_1 && d.req_1.data && d.req_1.data.midurlinfo && d.req_1.data.midurlinfo[0]
+  if (info && info.purl) {
+    const sip = (d.req_1.data.sip && d.req_1.data.sip.length) ? d.req_1.data.sip[0] : 'https://ws.stream.qqmusic.qq.com/'
+    const full = sip + info.purl
+    if (isTxTrialUrl(full)) throw contentError('QQ免登录vkey: 仅试听片段（RS）')
+    return normalizeUrl(full).replace(/^http:\/\//, 'https://')
+  }
+  throw contentError('QQ免登录vkey: 无数据' + (info && info.result ? '（' + info.result + '）' : ''))
+}
+
 const TX_BACKENDS = [
   {
-    name: 'vkeys·VIP高音质',
-    fetch: vkeysQQ,
+    name: '落月直链',
+    fetch: vkeysLinkQQ,
   },
   {
     name: 'QQ官方vkey',
@@ -609,6 +690,14 @@ const TX_BACKENDS = [
       }
       throw contentError('QQ官方vkey: 无数据')
     },
+  },
+  {
+    name: 'QQ免登录vkey',
+    fetch: txGuestVkey,
+  },
+  {
+    name: 'vkeys·VIP高音质',
+    fetch: vkeysQQ,
   },
   {
     name: 'MF·Z QQ',
@@ -1215,7 +1304,7 @@ const getSongIdBySource = (source, musicInfo = {}) => {
   if (source === 'kw') return getKwRid(musicInfo)
   if (source === 'kg') return musicInfo.hash || musicInfo.songmid || musicInfo.id || musicInfo.albumAudioId || ''
   if (source === 'mg') return musicInfo.copyrightId || musicInfo.copyright_id || musicInfo.contentId || musicInfo.songmid || musicInfo.id || musicInfo.hash || ''
-  if (source === 'tx') return musicInfo.songmid || musicInfo.mediaMid || musicInfo.strMediaMid || musicInfo.id || musicInfo.hash || ''
+  if (source === 'tx') return musicInfo.songmid || musicInfo.mediaMid || musicInfo.strMediaMid || musicInfo.songId || musicInfo.id || musicInfo.hash || ''
   if (source === 'wy') return musicInfo.hash || musicInfo.songmid || musicInfo.id || '' // LX 网易源 hash 即数字 id
   return musicInfo.hash || musicInfo.songmid || musicInfo.id || ''
 }
@@ -1397,7 +1486,7 @@ MUSIC_SOURCE.forEach((item) => {
 send(EVENT_NAMES.inited, { openDevTools: false, sources: musicSources })
 
 // 启动日志（同时写入环形缓冲，可用 __coconutLog.dump() 导出）
-Logger.info('INIT', '椰子音源 春·清明 已加载完成 (' + (env || 'unknown') + (version ? '，LX ' + version : '') + ')')
+Logger.info('INIT', '拾光音源 春·谷雨 已加载完成 (' + (env || 'unknown') + (version ? '，LX ' + version : '') + ')')
 Logger.info('INIT', '平台顺序: ' + MUSIC_SOURCE.join(' -> '))
 Logger.info('INIT', '后端数: ' + MUSIC_SOURCE.map(key => SOURCE_CONFIG[key].name + '=' + SOURCE_CONFIG[key].backends.length).join(' | '))
 Logger.info('INIT', '兜底策略: MF/LX 顺序兜底 + 路由冷却 ' + Math.round(BACKEND_COOLDOWN_MS / 60000) + ' 分钟 + 单后端 ' + BACKEND_TIMEOUT_MS + 'ms + 总预算 ' + REQUEST_BUDGET_MS + 'ms')
