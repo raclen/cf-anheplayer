@@ -16,7 +16,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { loadLxSourceCode, withTimeout, USER_AGENT } from './lib/lx-sandbox.mjs'
-import { publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
+import { isNetworkSourceError, publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -215,10 +215,11 @@ export async function verifyAudioUrl(url) {
 async function testPlatform(handler, sourceKey, quality, timeout) {
   const candidates = TEST_SONGS[sourceKey]
   if (!candidates || !candidates.length) {
-    return { tested: false, ok: false, ms: null, error: null, urlHost: null }
+    return { tested: false, ok: false, networkError: false, ms: null, error: null, urlHost: null }
   }
 
   let lastError = null
+  let allFailuresAreNetwork = true
   let totalMs = 0
 
   for (const song of candidates) {
@@ -238,6 +239,7 @@ async function testPlatform(handler, sourceKey, quality, timeout) {
       const url = typeof result === 'string' ? result : result?.url
       if (!url || typeof url !== 'string') {
         lastError = '音源未返回播放地址'
+        allFailuresAreNetwork = false
         totalMs += Date.now() - started
         continue
       }
@@ -245,16 +247,28 @@ async function testPlatform(handler, sourceKey, quality, timeout) {
       totalMs += Date.now() - started
       if (!stream.ok) {
         lastError = stream.error
+        allFailuresAreNetwork = allFailuresAreNetwork && isNetworkSourceError(stream.error)
         continue
       }
-      return { tested: true, ok: true, ms: totalMs, error: null, urlHost: null }
+      return { tested: true, ok: true, networkError: false, ms: totalMs, error: null, urlHost: null }
     } catch (error) {
       lastError = publicSourceError(error, '取流检测')
+      allFailuresAreNetwork = allFailuresAreNetwork && isNetworkSourceError(lastError)
       totalMs += Date.now() - started
     }
   }
 
-  return { tested: true, ok: false, ms: totalMs, error: lastError || '测试失败', urlHost: null }
+  return { tested: true, ok: false, networkError: allFailuresAreNetwork, ms: totalMs, error: lastError || '测试失败', urlHost: null }
+}
+
+export function classifySourceStatus(platforms) {
+  const testedPlatforms = platforms.filter((platform) => platform.tested)
+  const okCount = testedPlatforms.filter((platform) => platform.ok).length
+  if (testedPlatforms.length === 0) return 'untested'
+  if (okCount === 0 && testedPlatforms.every((platform) => platform.networkError)) return 'network_error'
+  if (okCount === 0) return 'unavailable'
+  if (okCount === testedPlatforms.length) return 'available'
+  return 'partial'
 }
 
 /** 下载在线音源脚本，直链失败时回退镜像 */
@@ -411,6 +425,7 @@ async function checkOne(job) {
         declared: true,
         tested: result.tested,
         ok: result.ok,
+        networkError: result.networkError,
         ms: result.ms,
         error: result.error,
         urlHost: result.urlHost,
@@ -424,10 +439,7 @@ async function checkOne(job) {
   record.stats.tested = platformResults.filter((p) => p.tested).length
   record.stats.ok = platformResults.filter((p) => p.ok).length
 
-  if (record.stats.tested === 0) record.status = 'untested'
-  else if (record.stats.ok === 0) record.status = 'unavailable'
-  else if (record.stats.ok === record.stats.tested) record.status = 'available'
-  else record.status = 'partial'
+  record.status = classifySourceStatus(platformResults)
 
   record.durationMs = Date.now() - startedAt
   return record
@@ -589,9 +601,11 @@ async function main() {
     available: records.filter((r) => r.status === 'available').length,
     partial: records.filter((r) => r.status === 'partial').length,
     unavailable: records.filter((r) => r.status === 'unavailable').length,
+    networkError: records.filter((r) => r.status === 'network_error').length,
     untested: records.filter((r) => r.status === 'untested').length,
     platformsOk: records.reduce((sum, r) => sum + r.stats.ok, 0),
     platformsTested: records.reduce((sum, r) => sum + r.stats.tested, 0),
+    platformsNetworkError: records.reduce((sum, r) => sum + r.platforms.filter((p) => p.tested && p.networkError).length, 0),
   }
 
   const payload = {
@@ -620,7 +634,7 @@ async function main() {
 
   console.log(
     `\n检测完成：共 ${summary.total} 个音源，可用 ${summary.available}，部分可用 ${summary.partial}，` +
-      `不可用 ${summary.unavailable}，未检测 ${summary.untested}。` +
+      `不可用 ${summary.unavailable}，检测环境异常 ${summary.networkError}，未检测 ${summary.untested}。` +
       `平台通过 ${summary.platformsOk}/${summary.platformsTested}。`,
   )
   console.log(

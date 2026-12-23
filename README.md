@@ -52,7 +52,7 @@ pnpm preview   # 预览构建产物
 - `sources/优质`、`sources/一般` 由 [上游洛雪音源 Release](https://github.com/guoyue2010/lxmusic-/releases/) 自动更新，只镜像这两个目录直属的 `.js` 文件（含上游新增、修改和删除），不改 `sources/标准`。
 - 在线音源清单 `sources/remote.json` 由人工维护（`url` 直链 + `mirror` 镜像），不再自动同步；每轮检测会先下载最新脚本再测试。
 - `scripts/check-sources.mjs` 在模拟的洛雪运行环境中加载音源，对每个平台请求固定测试歌曲的播放地址，并读取音频字节校验真实拉流；对拒绝 Range 的网关回退普通 GET，不会关闭拉流校验。
-- 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面将失败状态显示为“检测未通过”，错误信息区分 HTTP 状态、网络失败与非音频响应；固定样本结果不能替代客户端实际试听。
+- 检测只覆盖音源自身接口，不包含 AnhePlayer 的内置解析或跨音源兜底。例如播放器可能在网易平台直接使用官方外链，此时成功播放不代表所选自定义音源接口通过。页面区分“检测未通过”与“检测环境异常”：仅当所有已测平台都因网络错误失败时标为网络异常，不据此判定音源不可用；平台通过率也排除网络异常结果。固定样本结果不能替代客户端实际试听。
 - 结果同时写入 `src/data/sources-status.json`（构建时渲染页面）和 `public/sources-status.json`（线上 JSON 接口）。
 - 构建时将本地音源复制、在线音源下载到 `public/sources/`。复制或下载优先使用本站链接，在线脚本未下载成功时回退到原始地址或镜像。
 - 检测由 us-gcp 上的 systemd timer 每 4 小时调 `workflow_dispatch` API 触发 `.github/workflows/check-sources.yml`，也可在 Actions 页手动运行。GitHub 自带的 `schedule` 高峰期会被延迟甚至丢弃（实测命中率约 44%），因此不再使用。它用 `sources/lxmusic-release.json` 记录上次同步的标签和 ZIP SHA-256，未变化时不下载 ZIP，仍照常检测现有音源。

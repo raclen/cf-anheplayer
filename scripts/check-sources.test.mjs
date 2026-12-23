@@ -4,8 +4,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { verifyAudioUrl } from './check-sources.mjs'
-import { publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
+import { classifySourceStatus, verifyAudioUrl } from './check-sources.mjs'
+import { isNetworkSourceError, publicSourceError, sanitizeSourceStatusPayload } from './lib/source-status-errors.mjs'
 
 async function withFetch(mock, run) {
   const original = globalThis.fetch
@@ -81,6 +81,51 @@ test('保留 HTTP 状态码与网络错误类型', async () => {
   await withFetch(async () => { throw new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }) }, async () => {
     assert.match((await verifyAudioUrl('https://example.test/audio')).error, /ENOTFOUND/)
   })
+})
+
+test('仅全平台网络错误会标记为检测环境异常', () => {
+  assert.equal(isNetworkSourceError('取流检测网络失败：UND_ERR_CONNECT_TIMEOUT'), true)
+  assert.equal(isNetworkSourceError('拉流网络失败：ENOTFOUND'), true)
+  assert.equal(isNetworkSourceError('取流检测失败：HTTP 500'), false)
+  assert.equal(isNetworkSourceError('音源未返回播放地址'), false)
+  assert.equal(classifySourceStatus([]), 'untested')
+  assert.equal(classifySourceStatus([{ tested: true, ok: false, networkError: true }]), 'network_error')
+  assert.equal(classifySourceStatus([
+    { tested: true, ok: false, networkError: true },
+    { tested: true, ok: false, networkError: false },
+  ]), 'unavailable')
+  assert.equal(classifySourceStatus([
+    { tested: true, ok: true, networkError: false },
+    { tested: true, ok: false, networkError: true },
+  ]), 'partial')
+})
+
+test('全平台连接超时时输出检测环境异常而非音源不可用', async () => {
+  await fs.mkdir('temp', { recursive: true })
+  const dir = await fs.mkdtemp(path.resolve('temp/check-sources-network-'))
+  try {
+    await fs.writeFile(path.join(dir, 'network-timeout.js'), `/** @name 网络超时回归源 */
+      lx.on(lx.EVENT_NAMES.request, () => {
+        const error = new Error('connect timeout')
+        error.code = 'UND_ERR_CONNECT_TIMEOUT'
+        return Promise.reject(error)
+      })
+      lx.send(lx.EVENT_NAMES.inited, { sources: { wy: { qualitys: ['128k'] } } })`)
+    const out = path.join(dir, 'status.json')
+    const dataOut = path.join(dir, 'data.json')
+    await promisify(execFile)(process.execPath, [
+      'scripts/check-sources.mjs', '--dir', dir, '--remote', path.join(dir, 'missing.json'),
+      '--only', 'network-timeout', '--no-verify', '--out', out, '--data-out', dataOut,
+    ])
+    const result = JSON.parse(await fs.readFile(out, 'utf8'))
+    assert.equal(result.sources[0].status, 'network_error')
+    assert.equal(result.summary.networkError, 1)
+    assert.equal(result.summary.unavailable, 0)
+    assert.equal(result.summary.platformsNetworkError, 1)
+    assert.equal(result.sources[0].platforms[0].networkError, true)
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true })
+  }
 })
 
 test('公开 JSON 只保留错误分类、状态码和允许的网络错误码', () => {

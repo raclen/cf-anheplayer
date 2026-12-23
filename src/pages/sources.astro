@@ -21,11 +21,12 @@ const statusMeta: Record<string, { label: string; tone: string }> = {
   available: { label: "可用", tone: "ok" },
   partial: { label: "部分可用", tone: "warn" },
   unavailable: { label: "检测未通过", tone: "bad" },
+  network_error: { label: "检测环境异常", tone: "network" },
   untested: { label: "未检测", tone: "idle" },
 };
 
-// 部分可用与可用合并展示，组内顺序：完全可用 → 部分可用
-const statusRank: Record<string, number> = { unavailable: 0, untested: 1, partial: 2, available: 3 };
+// 不可用与网络异常优先展示；部分可用与可用合并展示
+const statusRank: Record<string, number> = { network_error: 0, unavailable: 1, untested: 2, partial: 3, available: 4 };
 // 页面默认按「可用」筛选，部分可用也计入可用
 const isAvailableLike = (s: string) => s === "available" || s === "partial";
 const categoryRank: Record<string, number> = { 优质: 0, 一般: 1, 在线: 2 };
@@ -44,14 +45,17 @@ const summary = status?.summary ?? {
   available: 0,
   partial: 0,
   unavailable: 0,
+  networkError: 0,
   untested: 0,
   platformsOk: 0,
   platformsTested: 0,
+  platformsNetworkError: 0,
 };
-
-const passRate = summary.platformsTested
-  ? Math.round((summary.platformsOk / summary.platformsTested) * 100)
-  : 0;
+const platformsNetworkError = summary.platformsNetworkError ?? 0;
+const platformsEvaluated = Math.max(0, summary.platformsTested - platformsNetworkError);
+const passRate = platformsEvaluated
+  ? Math.round((summary.platformsOk / platformsEvaluated) * 100)
+  : null;
 
 const fmt = (iso?: string | null) => {
   if (!iso) return "—";
@@ -194,9 +198,13 @@ const faqLd = buildFaqLd(faqItems);
         <span class="stat-value">{summary.unavailable}</span>
         <span class="stat-label">检测未通过</span>
       </article>
+      <article class="stat stat-network">
+        <span class="stat-value">{summary.networkError ?? 0}</span>
+        <span class="stat-label">检测环境异常</span>
+      </article>
       <article class="stat stat-rate">
-        <span class="stat-value">{passRate}<small>%</small></span>
-        <span class="stat-label">平台通过率 · {summary.platformsOk}/{summary.platformsTested}</span>
+        <span class="stat-value">{passRate ?? "—"}{passRate !== null && <small>%</small>}</span>
+        <span class="stat-label">平台通过率 · {summary.platformsOk}/{platformsEvaluated}</span>
       </article>
     </section>
 
@@ -205,7 +213,7 @@ const faqLd = buildFaqLd(faqItems);
       <div><span>检测间隔</span><b>{status?.intervalHours ?? 4} 小时</b></div>
       <div class="meta-note">
         <span>判定规则</span>
-        <b>初始化成功 + 至少一个平台能拉到音频</b>
+        <b>至少一个平台拉流成功；全平台网络失败则待确认</b>
       </div>
     </section>
 
@@ -218,7 +226,7 @@ const faqLd = buildFaqLd(faqItems);
           <line x1="12" y1="8" x2="12.01" y2="8"></line>
         </svg>
         <p class="notice-text">
-          <b>检测说明：</b>本站只检测音源自身接口，不包含播放器的内置解析或跨音源兜底。因此，“检测未通过”不等于播放器无法播放。固定歌曲的版权、VIP 权限及加密流（如 <code>.mgg</code>）也会影响结果，请以客户端实际试听为准。
+          <b>检测说明：</b>本站只检测音源自身接口，不包含播放器的内置解析或跨音源兜底。因此，“检测未通过”不等于播放器无法播放；若所有已测平台都因网络错误失败，会标为“检测环境异常”，不据此判定音源不可用。固定歌曲的版权、VIP 权限及加密流（如 <code>.mgg</code>）也会影响结果，请以客户端实际试听为准。
         </p>
       </div>
     </section>
@@ -235,6 +243,7 @@ const faqLd = buildFaqLd(faqItems);
       <div class="filter-group" role="group" aria-label="按状态筛选">
         <button class="filter-chip is-active" data-filter-status="available" type="button">可用</button>
         <button class="filter-chip" data-filter-status="unavailable" type="button">检测未通过</button>
+        <button class="filter-chip" data-filter-status="network_error" type="button">检测环境异常</button>
       </div>
 
       <span class="result-count">显示 <b id="result-count">{sources.filter((s) => isAvailableLike(s.status)).length}</b> 条</span>
@@ -328,18 +337,20 @@ const faqLd = buildFaqLd(faqItems);
             <div class="platform-pills">
               {(src.platforms || []).map((p: any) => (
                 <span
-                  class={`pill ${p.ok ? "is-ok" : p.tested ? "is-fail" : "is-idle"}`}
+                  class={`pill ${p.ok ? "is-ok" : p.networkError ? "is-network-error" : p.tested ? "is-fail" : "is-idle"}`}
                   title={
                     p.ok
                       ? `${p.name} · ${p.quality || "128k"} · ${fmtMs(p.ms)}${p.urlHost ? ` · ${p.urlHost}` : ""}`
-                      : p.tested
-                        ? `${p.name} · ${p.error || "请求失败"}`
-                        : `${p.name} · 未纳入自动检测`
+                      : p.networkError
+                        ? `${p.name} · 检测环境异常 · ${p.error || "请求失败"}`
+                        : p.tested
+                          ? `${p.name} · ${p.error || "请求失败"}`
+                          : `${p.name} · 未纳入自动检测`
                   }
                 >
                   <i aria-hidden="true"></i>
                   {p.name}
-                  <em>{p.tested ? (p.ok ? fmtMs(p.ms) : "失败") : "未测"}</em>
+                  <em>{p.tested ? (p.ok ? fmtMs(p.ms) : p.networkError ? "网络异常" : "失败") : "未测"}</em>
                 </span>
               ))}
             </div>
@@ -614,7 +625,7 @@ const faqLd = buildFaqLd(faqItems);
 
     .status-overview {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 12px;
       padding-top: 28px;
     }
@@ -656,6 +667,7 @@ const faqLd = buildFaqLd(faqItems);
     .stat-ok { background: var(--block-mint); }
     .stat-warn { background: var(--block-cream); }
     .stat-bad { background: var(--block-pink); }
+    .stat-network { background: color-mix(in srgb, var(--block-lilac) 58%, var(--canvas)); }
     .stat-rate { background: var(--block-lilac); }
 
     .status-meta-row {
@@ -835,6 +847,7 @@ const faqLd = buildFaqLd(faqItems);
     .src-card.tone-ok { border-left-color: var(--semantic-success); }
     .src-card.tone-warn { border-left-color: #d9a441; }
     .src-card.tone-bad { border-left-color: #d9455f; }
+    .src-card.tone-network { border-left-color: #68799a; }
     .src-card.tone-idle { border-left-color: #c9c9c9; }
 
     .src-head {
@@ -855,6 +868,7 @@ const faqLd = buildFaqLd(faqItems);
     .tone-ok .src-dot { background: var(--semantic-success); }
     .tone-warn .src-dot { background: #d9a441; }
     .tone-bad .src-dot { background: #d9455f; }
+    .tone-network .src-dot { background: #68799a; }
 
     .src-title-wrap {
       min-width: 0;
@@ -889,6 +903,7 @@ const faqLd = buildFaqLd(faqItems);
     .tag-ok { background: var(--block-mint); }
     .tag-warn { background: var(--block-cream); }
     .tag-bad { background: var(--block-pink); }
+    .tag-network { background: var(--block-lilac); color: #4d5870; }
     .tag-idle { background: var(--surface-soft); color: #777; }
     .tag-version { background: var(--surface-soft); color: #666; }
 
@@ -1033,6 +1048,13 @@ const faqLd = buildFaqLd(faqItems);
 
     .pill.is-fail i { background: #d9455f; }
 
+    .pill.is-network-error {
+      background: color-mix(in srgb, var(--block-lilac) 55%, var(--canvas));
+      border-color: transparent;
+    }
+
+    .pill.is-network-error i { background: #68799a; }
+
     .pill.is-idle {
       background: var(--surface-soft);
       color: #8a8a8a;
@@ -1063,6 +1085,7 @@ const faqLd = buildFaqLd(faqItems);
     .hist-cell.is-available { background: var(--semantic-success); }
     .hist-cell.is-partial { background: #d9a441; }
     .hist-cell.is-unavailable { background: #d9455f; }
+    .hist-cell.is-network_error { background: #68799a; }
     .hist-cell.is-untested { background: #d5d5d5; }
 
     .history-label {

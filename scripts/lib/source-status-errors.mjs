@@ -18,6 +18,16 @@ const KNOWN_ERRORS = [
   ['响应内容为空', '响应内容为空'],
 ]
 
+function networkErrorCode(error) {
+  const text = (typeof error === 'string' ? error : typeof error?.message === 'string' ? error.message : '').slice(0, 2048)
+  return [error?.cause?.code, error?.code, ...(text.match(/\b[A-Z][A-Z0-9_]+\b/g) || [])]
+    .find(candidate => NETWORK_CODES.has(candidate))
+}
+
+export function isNetworkSourceError(error) {
+  return networkErrorCode(error) !== undefined
+}
+
 // 公开诊断只由固定文案和允许的状态码组成，从不拼接脚本、网络库或上游的原始错误。
 export function publicSourceError(error, stage = '音源检测') {
   const text = (typeof error === 'string' ? error : typeof error?.message === 'string' ? error.message : '').slice(0, 2048)
@@ -26,8 +36,7 @@ export function publicSourceError(error, stage = '音源检测') {
   }
   const http = /\bHTTP(?:\s+|[：:]+\s*)([1-5]\d{2})\b/i.exec(text)
   if (http) return `${stage}失败：HTTP ${http[1]}`
-  const code = [error?.cause?.code, error?.code, ...(text.match(/\b[A-Z][A-Z0-9_]+\b/g) || [])]
-    .find(candidate => NETWORK_CODES.has(candidate))
+  const code = networkErrorCode(error)
   if (code) return `${stage}网络失败：${code}`
   if (error?.name === 'AbortError' || error?.name === 'TimeoutError' || /超时|\btime\s?out(?:error)?\b|\btimed out\b/i.test(text)) return `${stage}超时`
   const known = KNOWN_ERRORS.find(([prefix]) => text.startsWith(prefix))
