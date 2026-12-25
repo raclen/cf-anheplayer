@@ -28,11 +28,13 @@ export interface DesktopBetaAsset extends Omit<ReleaseAsset, "downloadCount"> {
   sha256: string | null;
 }
 
+export type DesktopBetaAssetId = "desktop-linux" | "desktop-macos" | "desktop-macos-intel";
+
 export interface ReleasesData {
   updatedAt: string;
   pc: ReleaseItem & {
     desktopBetaDownloads?: Record<string, Record<string, number>>;
-    desktopBetaAssets?: Partial<Record<"desktop-linux" | "desktop-macos", DesktopBetaAsset>>;
+    desktopBetaAssets?: Partial<Record<DesktopBetaAssetId, DesktopBetaAsset>>;
   };
   mobile: ReleaseItem;
   downloader: ReleaseItem;

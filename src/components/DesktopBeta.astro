@@ -5,18 +5,34 @@ import { fmtSize, getMirrorUrl, releasesData } from "@/data/releases";
 const selected = releasesData.pc.desktopBetaAssets;
 const dateFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" });
 const platforms = DESKTOP_BETA_PACKAGES.map((platform) => {
-  const asset = selected?.[platform.id];
-  return { ...platform,
-    filename: asset?.name ?? platform.filename,
-    version: asset?.version ?? platform.filename.split("_")[1],
-    size: asset?.size ?? platform.size,
-    downloadUrl: asset?.downloadUrl ?? desktopBetaAssetUrl(platform.filename),
-    totalDownloads: asset?.totalDownloads,
-    publishedAt: asset?.publishedAt,
-    sha256: asset ? asset.sha256 : platform.sha256,
+  const variants = platform.variants.map((variant) => {
+    const asset = selected?.[variant.assetId];
+    return {
+      ...variant,
+      filename: asset?.name ?? variant.filename,
+      version: asset?.version ?? variant.filename.split("_")[1],
+      size: asset?.size ?? variant.size,
+      downloadUrl: asset?.downloadUrl ?? desktopBetaAssetUrl(variant.filename, variant.fallbackTag),
+      totalDownloads: asset?.totalDownloads,
+      publishedAt: asset?.publishedAt,
+      sha256: asset ? asset.sha256 : variant.sha256,
+    };
+  });
+  const totalDownloads = variants.every((v) => typeof v.totalDownloads === "number")
+    ? variants.reduce((sum, v) => sum + (v.totalDownloads as number), 0)
+    : undefined;
+  const primary = variants[0];
+  return {
+    ...platform,
+    variants,
+    version: primary.version,
+    size: primary.size,
+    totalDownloads,
   };
 });
-const published = platforms.map((platform) => Date.parse(platform.publishedAt ?? "")).filter(Number.isFinite);
+const published = platforms
+  .flatMap((platform) => platform.variants.map((variant) => Date.parse(variant.publishedAt ?? "")))
+  .filter(Number.isFinite);
 const publishedDate = published.length ? dateFormat.format(Math.max(...published)) : DESKTOP_BETA_PUBLISHED;
 ---
 
@@ -24,7 +40,7 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
   <div class="desktop-beta__heading">
     <p class="desktop-beta__eyebrow">桌面内测 <span aria-hidden="true">/</span> <time datetime={publishedDate}>{publishedDate}</time></p>
     <h3 id="desktop-beta-title">Linux 与 macOS 内测</h3>
-    <p>Linux 和 macOS 仍为内测，欢迎反馈实际播放和系统兼容问题。首次安装请下载对应系统的安装包，不影响 Windows 正式版。</p>
+    <p>Linux 和 macOS 仍为内测，欢迎反馈实际播放和系统兼容问题。首次安装请下载对应系统和芯片架构的安装包，不影响 Windows 正式版。</p>
   </div>
 
   <div class="desktop-beta__grid">
@@ -32,7 +48,11 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
       <article class="desktop-beta__platform" id={platform.id} aria-labelledby={`${platform.id}-title`}>
         <div class="desktop-beta__platform-heading">
           <h4 id={`${platform.id}-title`}>{platform.label}</h4>
-          <span>v{platform.version} · {fmtSize(platform.size)}</span>
+          <span>
+            {platform.variants.length > 1
+              ? `v${platform.version} · 双架构`
+              : `v${platform.version} · ${fmtSize(platform.size)}`}
+          </span>
         </div>
         <p class="desktop-beta__requirement">
           {platform.requirement}
@@ -43,15 +63,40 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
           </span>
         </p>
         <p class="desktop-beta__install">{platform.install}</p>
-        {platform.id === "desktop-linux" && <code class="desktop-beta__command">sudo apt install ./{platform.filename}</code>}
-        <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(platform.downloadUrl)}>
-          下载 {platform.label} 内测包
-        </a>
-        <details class="desktop-beta__checksum">
-          <summary>{platform.sha256 ? "查看文件名和 SHA-256" : "查看文件名"}</summary>
-          <code>{platform.filename}</code>
-          {platform.sha256 && <code>{platform.sha256}</code>}
-        </details>
+        {platform.id === "desktop-linux" && (
+          <code class="desktop-beta__command">sudo apt install ./{platform.variants[0].filename}</code>
+        )}
+        {platform.variants.length === 1 ? (
+          <>
+            <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(platform.variants[0].downloadUrl)}>
+              {platform.variants[0].buttonLabel}
+            </a>
+            <details class="desktop-beta__checksum">
+              <summary>{platform.variants[0].sha256 ? "查看文件名和 SHA-256" : "查看文件名"}</summary>
+              <code>{platform.variants[0].filename}</code>
+              {platform.variants[0].sha256 && <code>{platform.variants[0].sha256}</code>}
+            </details>
+          </>
+        ) : (
+          <div class="desktop-beta__variants">
+            {platform.variants.map((variant) => (
+              <div class="desktop-beta__variant">
+                <div class="desktop-beta__variant-meta">
+                  <span class="desktop-beta__variant-arch">{variant.archLabel}</span>
+                  <span class="desktop-beta__variant-size">v{variant.version} · {fmtSize(variant.size)}</span>
+                </div>
+                <a class="btn btn-primary btn-sm desktop-beta__download" href={getMirrorUrl(variant.downloadUrl)}>
+                  {variant.buttonLabel}
+                </a>
+                <details class="desktop-beta__checksum">
+                  <summary>{variant.sha256 ? "查看文件名和 SHA-256" : "查看文件名"}</summary>
+                  <code>{variant.filename}</code>
+                  {variant.sha256 && <code>{variant.sha256}</code>}
+                </details>
+              </div>
+            ))}
+          </div>
+        )}
       </article>
     ))}
   </div>
@@ -139,7 +184,39 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
     background: var(--surface-soft);
   }
 
+  .desktop-beta__variants {
+    width: 100%;
+    display: grid;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  .desktop-beta__variant {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface-soft);
+  }
+
+  .desktop-beta__variant-meta {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.83rem;
+  }
+
+  .desktop-beta__variant-arch { font-weight: 600; }
+  .desktop-beta__variant-size { opacity: 0.72; white-space: nowrap; }
+
   .desktop-beta__download { margin-top: auto; }
+  .desktop-beta__variant .desktop-beta__download { margin-top: 2px; }
   .desktop-beta__checksum { width: 100%; }
   .desktop-beta__checksum summary { cursor: pointer; }
   .desktop-beta__checksum code { display: block; }

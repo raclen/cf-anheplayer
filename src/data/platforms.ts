@@ -55,7 +55,7 @@ export const PLATFORMS: PlatformAsset[] = [
   },
 ];
 
-// 只有当同步缓存缺少该架构的安装包时，才回退到独立内测发布。
+// 只有当同步缓存缺少该架构的安装包时，才回退到对应内置兜底发布。
 export const DESKTOP_BETA_TAG = "desktop-beta-20261206";
 export const DESKTOP_BETA_PUBLISHED = "2026-12-06";
 export const DESKTOP_BETA_PACKAGES = [
@@ -63,24 +63,49 @@ export const DESKTOP_BETA_PACKAGES = [
     id: "desktop-linux",
     label: "Linux",
     requirement: "Ubuntu 24.04 · x64（amd64）",
-    filename: "AnhePlayer_1.0.62_amd64.deb",
-    size: 10802602,
-    sha256: "cc940ffee0ef2e4d814cb8a2064672c0b8e140d34bda206d71337fd5f6e6",
     install: "用系统的软件安装器打开 .deb，或在下载目录用 apt 安装。Wayland 下歌词以普通窗口显示，不支持固定位置、置顶或鼠标穿透。",
+    variants: [
+      {
+        assetId: "desktop-linux" as const,
+        archLabel: "",
+        buttonLabel: "下载 Linux 内测包",
+        fallbackTag: DESKTOP_BETA_TAG,
+        filename: "AnhePlayer_1.0.62_amd64.deb",
+        size: 10802602,
+        sha256: "cc940ffee0ef2e4d814cb8a2064672c0b8e140d34bda206d71337fd5f6e6",
+      },
+    ],
   },
   {
     id: "desktop-macos",
     label: "macOS",
-    requirement: "macOS 14+ · Apple Silicon（M 系列）",
-    filename: "AnhePlayer_1.0.62_aarch64.dmg",
-    size: 11292426,
-    sha256: "647a5fc9f20d90cb78600f305e805bfed4348dafa9f6a2eadc2cb758732269c3",
-    install: "打开 .dmg，将 AnhePlayer 拖入「应用程序」。未做 Developer ID 签名或 Apple 公证，仅带 ad-hoc 签名；首次打开可能收到系统提示。不支持 Intel Mac。",
+    requirement: "macOS 12+ · Apple Silicon / Intel",
+    install: "打开 .dmg，将 AnhePlayer 拖入「应用程序」。未做 Developer ID 签名或 Apple 公证，仅带 ad-hoc 签名；首次打开可能收到系统提示。",
+    variants: [
+      {
+        assetId: "desktop-macos" as const,
+        archLabel: "Apple Silicon（M 系列）",
+        buttonLabel: "下载 Apple Silicon 版",
+        fallbackTag: DESKTOP_BETA_TAG,
+        filename: "AnhePlayer_1.0.62_aarch64.dmg",
+        size: 11292426,
+        sha256: "647a5fc9f20d90cb78600f305e805bfed4348dafa9f6a2eadc2cb758732269c3",
+      },
+      {
+        assetId: "desktop-macos-intel" as const,
+        archLabel: "Intel（x64）",
+        buttonLabel: "下载 Intel 版",
+        fallbackTag: "v1.1.19",
+        filename: "AnhePlayer_1.1.19_x64.dmg",
+        size: 13523295,
+        sha256: null,
+      },
+    ],
   },
 ] as const;
 
-export function desktopBetaAssetUrl(filename: string): string {
-  return `${RELEASES_URL}/download/${DESKTOP_BETA_TAG}/${encodeURIComponent(filename)}`;
+export function desktopBetaAssetUrl(filename: string, tag = DESKTOP_BETA_TAG): string {
+  return `${RELEASES_URL}/download/${tag}/${encodeURIComponent(filename)}`;
 }
 
 /** 构造某安装包在指定版本下的兜底直链（API 失败时使用）。 */

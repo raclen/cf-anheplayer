@@ -139,3 +139,17 @@ test('同版本跨仓库时优先新仓库下载链接，次数仍合并', () =>
   assert.equal(asset.totalDownloads, 6);
   assert.match(asset.downloadUrl, /AnhePlayer-Desktop/);
 });
+
+test('macOS Apple Silicon 与 Intel 双架构分别选择并独立统计', () => {
+  const latest = release('v1.1.19', '1.1.19', ['amd64.deb', 'aarch64.dmg', 'x64.dmg']);
+  const older = release('v1.1.18', '1.1.18', ['amd64.deb', 'aarch64.dmg']);
+  latest.assets[1].download_count = 5;
+  latest.assets[2].download_count = 3;
+  older.assets[1].download_count = 10;
+  const assets = selectDesktopAssets([older, latest]);
+  assert.equal(assets['desktop-macos'].name, 'AnhePlayer_1.1.19_aarch64.dmg');
+  assert.equal(assets['desktop-macos'].totalDownloads, 15);
+  assert.equal(assets['desktop-macos-intel'].name, 'AnhePlayer_1.1.19_x64.dmg');
+  assert.equal(assets['desktop-macos-intel'].totalDownloads, 3);
+  assert.equal(assets['desktop-macos-intel'].downloadUrl, latest.assets[2].browser_download_url);
+});

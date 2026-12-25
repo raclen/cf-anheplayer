@@ -38,6 +38,7 @@ const MAX_PAGES = 10;
 const desktopPackages = {
   "desktop-linux": "amd64.deb",
   "desktop-macos": "aarch64.dmg",
+  "desktop-macos-intel": "x64.dmg",
 };
 const versionParts = (version) => version.split(".").map(Number);
 

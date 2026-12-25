@@ -9,7 +9,7 @@ AnhePlayer 系列的[官方网站](https://anhe-player.loc.cc)，提供客户端
 | --- | --- |
 | [Windows 桌面端](https://anhe-player.loc.cc/?desktop=1#download) | Windows 10 / 11 x64 正式版，提供 `.exe` 和 `.msi`。 |
 | [Linux 桌面内测](https://anhe-player.loc.cc/?desktop=1#desktop-linux) | Ubuntu 24.04 x64（amd64），提供 `.deb`。Wayland 下桌面歌词以普通窗口显示，不支持固定位置、置顶或鼠标穿透。 |
-| [macOS 桌面内测](https://anhe-player.loc.cc/?desktop=1#desktop-macos) | macOS 14+、Apple Silicon，提供 `.dmg`。不支持 Intel Mac；安装包只有 ad-hoc 签名，未经 Apple 公证。 |
+| [macOS 桌面内测](https://anhe-player.loc.cc/?desktop=1#desktop-macos) | macOS 12+，提供 Apple Silicon（aarch64）与 Intel（x64）双架构 `.dmg`；安装包只有 ad-hoc 签名，未经 Apple 公证。 |
 | [Android 移动端](https://anhe-player.loc.cc/mobile/) | Android 7.0+，提供 `arm64-v8a` 和 `armeabi-v7a` 的 APK。 |
 | [iOS 介绍与内测](https://anhe-player.loc.cc/ios/) | iOS 16+，提供界面截图、未签名 IPA 和侧载指引。未上架 App Store，需通过 Windows 或 Mac 签名侧载，不能用 Safari 直接安装。 |
 | [风宝音乐下载器](https://anhe-player.loc.cc/downloader/) | Windows 10 / 11，提供单文件 `.exe`，支持多源检索和带封面、歌词的 MP3 导出。 |
