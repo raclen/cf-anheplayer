@@ -138,6 +138,8 @@ const publishedDate = published.length ? dateFormat.format(Math.max(...published
   .desktop-beta__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* macOS 双架构卡片内容更多，卡片按各自内容高度排布，避免 Linux 卡片被拉高后出现大段空白 */
+    align-items: start;
     gap: 14px;
     margin-block: 18px;
   }
